@@ -247,6 +247,19 @@
 details.sidebar-tools > summary { list-style: none; }
 details.sidebar-tools > summary::-webkit-details-marker { display: none; }
 
+  
+    .radial-arc {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke-width 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .radial-arc:hover { opacity: 1; }
+    .radial-hour-btn { cursor: pointer; transition: fill 0.15s ease, font-weight 0.15s ease; }
+    .radial-hour-btn:hover { fill: #0d9488; font-weight: 900; }
+    @keyframes clockPop {
+      0% { transform: scale(0.94); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .clock-animate-in { animation: clockPop 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
 <body class="selection:bg-teal-200 selection:text-teal-950">
@@ -307,8 +320,9 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
 
         <!-- Bottom Controls: ONLY Unified Theme/Scene + Unified Settings -->
         <div class="space-y-2 pt-3 border-t border-white/20">
-          <button type="button" data-open-morning-briefing class="xl:hidden w-full py-2 px-3 rounded-2xl bg-gradient-to-l from-amber-500/90 to-orange-500/90 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition">
-            <span>🌅</span><span>شروع روز</span>
+          <button type="button" data-open-stats-modal class="xl:hidden w-full pill py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 hover:opacity-95 transition">
+            <span class="flex items-center gap-2"><span>⚡</span><span>تایمر و آمار زنده</span></span>
+            <span class="text-[10px] text-teal-600 dark:text-teal-300 font-extrabold">باز کردن</span>
           </button>
           <button type="button" data-open-theme-modal class="w-full pill py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 hover:opacity-95 transition">
             <span class="flex items-center gap-2"><span class="theme-icon">🌙</span><span>تم، شب/روز و منظره</span></span>
@@ -333,7 +347,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-open-morning-briefing title="شروع روز و ساعت‌بندی" class="pill w-9 h-9 rounded-xl flex items-center justify-center text-base">🌅</button>
+          <button type="button" data-open-stats-modal title="تایمر تمرکز و آمار زنده" class="pill w-9 h-9 rounded-xl flex items-center justify-center text-base">⚡</button>
           <button type="button" data-open-theme-modal title="تم، شب/روز و منظره" class="pill w-9 h-9 rounded-xl flex items-center justify-center text-base">🎨</button>
           <button type="button" data-open-mobile-menu title="تنظیمات و مدیریت" class="pill w-9 h-9 rounded-xl flex items-center justify-center text-base">⚙️</button>
         </div>
@@ -550,53 +564,91 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
 
     </main>
 
-    <!-- DESKTOP LEFT UTILITY RAIL (Balanced Live Clock, Daily Ritual, Study Focus & Sync) -->
-    <aside id="desktopLeftRail" class="hidden xl:flex xl:flex-col xl:w-64 shrink-0 p-4 sticky top-0 h-screen">
-      <div class="glass rounded-3xl p-4 flex flex-col h-full justify-between overflow-y-auto space-y-4">
-        <div class="space-y-4">
-          <!-- Live Clock & Full Jalali Date -->
-          <div class="pill rounded-2xl p-4 text-center space-y-1">
-            <p id="leftRailGreet" class="text-[11px] font-bold text-teal-600 dark:text-teal-300">روزت پرانرژی عرشیا</p>
-            <p id="leftRailClock" class="text-3xl font-black tracking-tight leading-none py-1">--:--</p>
-            <p id="leftRailDate" class="text-xs font-semibold text-muted"></p>
+    <!-- DESKTOP LEFT LIVE COMMAND PANEL (Collapsible: Focus Timer + Weekly Pulse + 3-Deadline Radar) -->
+    <aside id="desktopLeftRail" class="hidden xl:flex xl:flex-col xl:w-68 shrink-0 p-4 sticky top-0 h-screen transition-all duration-300">
+      <div class="glass rounded-3xl p-4 flex flex-col h-full justify-between overflow-y-auto space-y-3.5">
+        <div class="space-y-3.5">
+          <!-- Panel Header with Collapse Toggle -->
+          <div class="flex items-center justify-between gap-2 pb-1 border-b border-white/15">
+            <span class="text-xs font-extrabold flex items-center gap-1.5"><span>⚡</span><span>اتاق فرمان زنده</span></span>
+            <button type="button" id="btnCollapseLeftRail" title="جمع کردن پنل چپ" class="pill px-2 py-1 rounded-lg text-[10px] font-bold hover:opacity-85 transition">◀ جمع</button>
           </div>
 
-          <!-- Daily Morning Briefing CTA -->
-          <button type="button" data-open-morning-briefing class="w-full py-2.5 px-3 rounded-2xl bg-gradient-to-l from-amber-500/90 to-orange-500/90 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition">
-            <span>🌅</span><span>شروع روز و ساعت‌بندی</span>
-          </button>
-
-          <!-- Today's Study Focus Snapshot -->
-          <div id="leftRailStudyBox" class="pill rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold">🩺 درس امروز</span>
-              <button type="button" data-tab="preintern" class="text-[11px] font-bold text-teal-600 dark:text-teal-300 hover:underline">مشاهده</button>
+          <!-- 1. Live Focus Timer Widget -->
+          <div id="leftFocusCard" class="pill rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-extrabold">⏱️ تایمر تمرکز</span>
+              <div class="flex items-center gap-1">
+                <button type="button" data-lf-mins="25" class="px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-slate-800/50 text-[10px] font-bold hover:bg-teal-600 hover:text-white transition">۲۵د</button>
+                <button type="button" data-lf-mins="50" class="px-1.5 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold transition">۵۰د</button>
+                <button type="button" data-lf-mins="90" class="px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-slate-800/50 text-[10px] font-bold hover:bg-teal-600 hover:text-white transition">۹۰د</button>
+              </div>
             </div>
-            <p id="leftRailStudyTitle" class="text-xs font-extrabold truncate">در حال بارگذاری...</p>
-            <p id="leftRailStudyMeta" class="text-[11px] text-muted truncate"></p>
+            <div class="text-center py-0.5">
+              <p id="lfTimerDisplay" class="text-3xl font-black tracking-tight leading-none">۵۰:۰۰</p>
+              <p id="lfTimerLabel" class="text-[11px] text-muted mt-1 truncate">تمرکز روی درس امروز</p>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-300/40 overflow-hidden">
+              <div id="lfTimerBar" class="progress-fill h-full bg-teal-500 rounded-full" style="width:0%"></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="lfBtnToggle" class="flex-1 py-1.5 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold transition">▶ شروع تمرکز</button>
+              <button type="button" id="lfBtnReset" title="ریست تایمر" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold">↺</button>
+            </div>
           </div>
 
-          <!-- Overall Active Progress -->
-          <div class="pill rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold">پیشرفت فعال تسک‌ها</span>
-              <span id="sidebarOverallPct" class="font-extrabold">0%</span>
+          <!-- 2. Weekly Study & Tasks Pulse -->
+          <div id="leftPulseCard" class="pill rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-1 text-[11px]">
+              <span class="font-extrabold">📊 نبض این هفته</span>
+              <span id="lfWeekBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300">روی برنامه</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-slate-300/40 overflow-hidden">
-              <div id="sidebarOverallBar" class="progress-fill h-full bg-teal-500 rounded-full" style="width:0%"></div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-muted">مطالعه پره‌انترنی</span>
+                <span id="lfWeekPages" class="font-extrabold">۰ از ۴۱۸ ص</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-300/40 overflow-hidden">
+                <div id="lfWeekBar" class="progress-fill h-full bg-blue-500 rounded-full" style="width:0%"></div>
+              </div>
             </div>
-            <p id="sidebarSceneName" class="text-[11px] text-soft truncate">منظره: ...</p>
+            <div class="space-y-1 pt-1 border-t border-white/15">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-muted">پیشرفت کل تسک‌ها</span>
+                <span id="sidebarOverallPct" class="font-extrabold">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-300/40 overflow-hidden">
+                <div id="sidebarOverallBar" class="progress-fill h-full bg-teal-500 rounded-full" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Upcoming 3 Deadlines Radar -->
+          <div id="leftRadarCard" class="pill rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-extrabold">🎯 رادار ۳ ددلاین نزدیک</span>
+              <button type="button" data-tab="calendar" class="text-[10px] font-bold text-teal-600 dark:text-teal-300 hover:underline">تقویم</button>
+            </div>
+            <div id="lfRadarList" class="space-y-1.5 text-[11px]">
+              <p class="text-muted text-center py-1">در حال بررسی...</p>
+            </div>
           </div>
         </div>
 
-        <!-- Bottom Sync Status -->
-        <div class="pt-3 border-t border-white/20 space-y-2">
-          <button type="button" data-open-sync-modal class="w-full pill py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 hover:opacity-95 transition">
+        <!-- Compact Bottom Footer -->
+        <div class="pt-2.5 border-t border-white/15 space-y-2">
+          <p id="sidebarSceneName" class="text-[10px] text-soft truncate text-center">منظره: ...</p>
+          <button type="button" data-open-sync-modal class="w-full pill py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-2 hover:opacity-95 transition">
             <span id="sidebarSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span><span>☁️ همگام‌سازی ابری</span>
           </button>
         </div>
       </div>
     </aside>
+
+    <!-- Floating Expand Pill when Desktop Left Panel is Collapsed -->
+    <button type="button" id="btnExpandLeftRail" title="باز کردن اتاق فرمان زنده" class="hidden fixed left-3 top-5 z-30 glass-strong px-3 py-2 rounded-2xl text-xs font-extrabold shadow-lg hover:scale-105 transition items-center gap-1.5">
+      <span>⚡</span><span>آمار و تایمر</span><span>▶</span>
+    </button>
 
     <!-- MOBILE BOTTOM NAVIGATION BAR (WITH ELEVATED CENTER + BUTTON) -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 px-2.5 pb-2.5 pt-1">
@@ -962,6 +1014,77 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       <button type="button" data-toggle-zen class="w-full pill py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 hover:opacity-90 transition">
         <span>👁️</span><span>تماشای منظره بدون مزاحمت (حالت Zen)</span>
       </button>
+    </div>
+  </div>
+
+  <!-- 7c. Mobile & Tablet Live Focus Timer + Stats Modal -->
+  <div id="mobileStatsModal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-sm p-3">
+    <div class="modal-panel glass-strong rounded-3xl max-w-md w-full max-h-[88vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/15 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold">⚡ تایمر تمرکز و آمار زنده</h3>
+          <p class="text-[11px] text-muted mt-0.5">تایمر، نبض هفتگی پره‌انترنی و ۳ ددلاین نزدیک</p>
+        </div>
+        <button type="button" data-close-modal="mobileStatsModal" class="pill w-8 h-8 rounded-xl text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Focus Timer (Synced with Desktop) -->
+      <div class="pill rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-extrabold">⏱️ تایمر تمرکز</span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-lf-mins="25" class="px-2 py-0.5 rounded-lg bg-white/40 dark:bg-slate-800/50 text-[11px] font-bold transition">۲۵د</button>
+            <button type="button" data-lf-mins="50" class="px-2 py-0.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold transition">۵۰د</button>
+            <button type="button" data-lf-mins="90" class="px-2 py-0.5 rounded-lg bg-white/40 dark:bg-slate-800/50 text-[11px] font-bold transition">۹۰د</button>
+          </div>
+        </div>
+        <div class="text-center py-1">
+          <p id="mfTimerDisplay" class="text-4xl font-black tracking-tight leading-none">۵۰:۰۰</p>
+          <p id="mfTimerLabel" class="text-xs text-muted mt-1.5 truncate">تمرکز روی درس امروز</p>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-300/40 overflow-hidden">
+          <div id="mfTimerBar" class="progress-fill h-full bg-teal-500 rounded-full" style="width:0%"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="mfBtnToggle" class="flex-1 py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">▶ شروع تمرکز</button>
+          <button type="button" id="mfBtnReset" class="pill px-3.5 py-2.5 rounded-xl text-xs font-bold">↺</button>
+        </div>
+      </div>
+
+      <!-- Weekly Pulse -->
+      <div class="pill rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-extrabold">📊 نبض این هفته</span>
+          <span id="mfWeekBadge" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300">روی برنامه</span>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-muted">مطالعه پره‌انترنی</span>
+            <span id="mfWeekPages" class="font-extrabold">۰ از ۴۱۸ ص</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-300/40 overflow-hidden">
+            <div id="mfWeekBar" class="progress-fill h-full bg-blue-500 rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="space-y-1 pt-1.5 border-t border-white/15">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-muted">پیشرفت کل تسک‌ها</span>
+            <span id="mfOverallPct" class="font-extrabold">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-300/40 overflow-hidden">
+            <div id="mfOverallBar" class="progress-fill h-full bg-teal-500 rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Deadline Radar -->
+      <div class="pill rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-extrabold">🎯 رادار ۳ ددلاین نزدیک</span>
+          <button type="button" data-close-and-tab="calendar" class="text-[11px] font-bold text-teal-600 dark:text-teal-300 hover:underline">تقویم</button>
+        </div>
+        <div id="mfRadarList" class="space-y-1.5 text-xs"></div>
+      </div>
     </div>
   </div>
 
@@ -2068,38 +2191,104 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (dj) dj.textContent = clockAndDate;
         if (mj) mj.textContent = clockAndDate;
 
-        const lrc = document.getElementById('leftRailClock');
-        const lrd = document.getElementById('leftRailDate');
-        const lrg = document.getElementById('leftRailGreet');
-        if (lrc) lrc.textContent = clockStr;
-        if (lrd) lrd.textContent = dateStr;
-        if (lrg) lrg.textContent = greet;
 
-        // Sync Left Rail Study Focus card from PI3 if available
+
+        // Sync Desktop Left Live Command Panel (Weekly Pulse + 3-Deadline Radar + Focus Label)
         try {
-          const stTitle = document.getElementById('leftRailStudyTitle');
-          const stMeta = document.getElementById('leftRailStudyMeta');
-          if (stTitle && stMeta) {
-            let activeSub = null;
-            let trackName = 'پره‌انترنی شهریور ۱۴۰۶';
-            if (state.preInternV3 && state.preInternV3.tracks) {
-              const tr = state.preInternV3.tracks.find(x => x.id === state.preInternV3.activeTrackId) || state.preInternV3.tracks[0];
-              if (tr && Array.isArray(tr.subjects)) {
-                trackName = tr.name || trackName;
+          // Focus label
+          const lfLbl = document.getElementById('lfTimerLabel');
+          let activeSub = null;
+          let weekRead = 0;
+          let weekTarget = 418;
+          if (state.preInternV3 && state.preInternV3.tracks) {
+            const tr = state.preInternV3.tracks.find(x => x.id === state.preInternV3.activeTrackId) || state.preInternV3.tracks[0];
+            if (tr) {
+              if (Array.isArray(tr.subjects)) {
                 activeSub = tr.subjects.find(s => s.active !== false && (Number(s.read) || 0) < (Number(s.total) || 0));
               }
-            } else if (state.preIntern && Array.isArray(state.preIntern.subjects)) {
-              activeSub = state.preIntern.subjects.find(s => (Number(s.read) || 0) < (Number(s.total) || 0));
+              const wkHrs = Number(tr.weeklyHours) || 27.5;
+              const spd = Number(tr.baseSpeed) || 19;
+              const newRatio = 1 - (Number(tr.reviewRatio) || 0.2);
+              weekTarget = Math.max(10, Math.round(wkHrs * newRatio * spd));
+              // Sum logs in last 7 days
+              const nowMs = Date.now();
+              const logs = Array.isArray(tr.logs) ? tr.logs : [];
+              weekRead = logs.reduce((acc, lg) => {
+                if (!lg || !lg.date) return acc;
+                const dMs = new Date(lg.date + 'T12:00:00').getTime();
+                if (!isNaN(dMs) && (nowMs - dMs) <= 7 * 86400000) return acc + (Number(lg.pages) || 0);
+                return acc;
+              }, 0);
             }
-            if (activeSub) {
-              const rem = Math.max(0, (Number(activeSub.total) || 0) - (Number(activeSub.read) || 0));
-              stTitle.textContent = `${activeSub.name} (${toFaNum(rem)} صفحه مانده)`;
-              stMeta.textContent = `مسیر فعال: ${trackName}`;
+          } else if (state.preIntern && Array.isArray(state.preIntern.subjects)) {
+            activeSub = state.preIntern.subjects.find(s => (Number(s.read) || 0) < (Number(s.total) || 0));
+          }
+          if (lfLbl && activeSub) {
+            lfLbl.textContent = `تمرکز: ${activeSub.name}`;
+          }
+          const wpEl = document.getElementById('lfWeekPages');
+          const wbEl = document.getElementById('lfWeekBar');
+          const badgeEl = document.getElementById('lfWeekBadge');
+          if (wpEl && wbEl && badgeEl) {
+            const pctW = Math.min(100, Math.round((weekRead / Math.max(1, weekTarget)) * 100));
+            wpEl.textContent = `${toFaNum(weekRead)} از ${toFaNum(weekTarget)} ص`;
+            wbEl.style.width = `${pctW}%`;
+            if (pctW >= 100) {
+              badgeEl.textContent = 'هدف هفته تکمیل 🎉';
+              badgeEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300';
+            } else if (pctW >= 40) {
+              badgeEl.textContent = `${toFaNum(pctW)}٪ روی ریتم`;
+              badgeEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-teal-600/15 text-teal-700 dark:text-teal-300';
             } else {
-              stTitle.textContent = 'همه دروس این مسیر تکمیل شد 🎉';
-              stMeta.textContent = trackName;
+              badgeEl.textContent = `${toFaNum(pctW)}٪ این هفته`;
+              badgeEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300';
             }
           }
+
+          // 3-Deadline Radar (supports both Jalali `deadline` and ISO `dueDate`)
+          const radarEl = document.getElementById('lfRadarList');
+          if (radarEl) {
+            const toNormJ = (t) => {
+              if (t.deadline && typeof t.deadline === 'string' && t.deadline.includes('/')) return t.deadline;
+              if (t.dueDate && typeof t.dueDate === 'string' && t.dueDate.includes('-')) {
+                const d = new Date(t.dueDate + 'T12:00:00');
+                if (!isNaN(d.getTime())) return fmtJ(toJalali(d));
+              }
+              return null;
+            };
+            const upcoming = (state.tasks || [])
+              .filter(t => !t.done && !isProjectEffectivelyArchived(t.projectId))
+              .map(t => ({ task: t, jDate: toNormJ(t) }))
+              .filter(x => !!x.jDate)
+              .sort((a, b) => (a.jDate < b.jDate ? -1 : (a.jDate > b.jDate ? 1 : 0)))
+              .slice(0, 3);
+            if (!upcoming.length) {
+              radarEl.innerHTML = '<p class="text-emerald-700 dark:text-emerald-300 font-bold text-center py-1">✓ ددلاین فوری نداری</p>';
+            } else {
+              radarEl.innerHTML = upcoming.map(({ task: t, jDate }) => {
+                const isOver = jDate < TODAY_J;
+                const isTod = jDate === TODAY_J;
+                const dot = isOver ? 'bg-rose-500' : (isTod ? 'bg-amber-500' : 'bg-teal-500');
+                const tag = isOver ? 'عقب‌افتاده' : (isTod ? 'امروز' : toFaNum(shortJ(jDate)));
+                return `<button type="button" data-tab="today" class="w-full text-right flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-white/35 dark:bg-slate-800/40 hover:bg-white/60 dark:hover:bg-slate-700/60 transition">
+                  <span class="flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full ${dot} shrink-0"></span><span class="font-bold truncate">${escapeHtml(t.title)}</span></span>
+                  <span class="text-[10px] text-muted shrink-0">${tag}</span>
+                </button>`;
+              }).join('');
+            }
+          }
+
+          // Mirror live stats to Mobile Stats Modal
+          const mirrorTxt = (srcId, dstId) => { const s = document.getElementById(srcId), d = document.getElementById(dstId); if (s && d) d.textContent = s.textContent; };
+          const mirrorW = (srcId, dstId) => { const s = document.getElementById(srcId), d = document.getElementById(dstId); if (s && d) d.style.width = s.style.width; };
+          mirrorTxt('lfTimerLabel', 'mfTimerLabel');
+          mirrorTxt('lfWeekPages', 'mfWeekPages');
+          mirrorTxt('lfWeekBadge', 'mfWeekBadge');
+          mirrorW('lfWeekBar', 'mfWeekBar');
+          mirrorTxt('sidebarOverallPct', 'mfOverallPct');
+          mirrorW('sidebarOverallBar', 'mfOverallBar');
+          const mRad = document.getElementById('mfRadarList');
+          if (mRad && radarEl) mRad.innerHTML = radarEl.innerHTML;
         } catch (e) {}
 
         // Sync Day/Night segmented buttons in Theme modal
@@ -2116,6 +2305,134 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         window.__ccLiveClockTimer = setInterval(updateLiveClockAndRail, 15000);
         setTimeout(updateLiveClockAndRail, 250);
       }
+
+      // Desktop Left Command Panel Collapse & Live Focus Timer Controller
+      (function initLeftCommandPanel() {
+        const rail = document.getElementById('desktopLeftRail');
+        const btnCol = document.getElementById('btnCollapseLeftRail');
+        const btnExp = document.getElementById('btnExpandLeftRail');
+        const applyCollapse = (collapsed) => {
+          if (!rail || !btnExp) return;
+          if (collapsed) {
+            rail.classList.remove('xl:flex');
+            rail.classList.add('xl:hidden');
+            btnExp.classList.remove('hidden');
+            btnExp.classList.add('hidden', 'xl:flex');
+          } else {
+            rail.classList.remove('xl:hidden');
+            rail.classList.add('xl:flex');
+            btnExp.classList.add('hidden');
+            btnExp.classList.remove('xl:flex');
+          }
+          try { localStorage.setItem('cc_left_rail_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        };
+        try {
+          if (localStorage.getItem('cc_left_rail_collapsed') === '1') applyCollapse(true);
+        } catch (e) {}
+        if (btnCol) btnCol.addEventListener('click', () => applyCollapse(true));
+        if (btnExp) btnExp.addEventListener('click', () => applyCollapse(false));
+
+        // Focus Timer
+        let totalSecs = 50 * 60;
+        let remSecs = totalSecs;
+        let running = false;
+        let iv = null;
+        const disp = document.getElementById('lfTimerDisplay');
+        const bar = document.getElementById('lfTimerBar');
+        const btnTog = document.getElementById('lfBtnToggle');
+        const btnRes = document.getElementById('lfBtnReset');
+
+        const mDisp = document.getElementById('mfTimerDisplay');
+        const mBar = document.getElementById('mfTimerBar');
+        const mBtnTog = document.getElementById('mfBtnToggle');
+        const mBtnRes = document.getElementById('mfBtnReset');
+
+        const drawTimer = () => {
+          const m = Math.floor(remSecs / 60);
+          const s = remSecs % 60;
+          const txt = toFaNum(`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
+          const pct = `${Math.round(((totalSecs - remSecs) / Math.max(1, totalSecs)) * 100)}%`;
+          const togTxt = running ? '⏸ توقف' : '▶ شروع تمرکز';
+          if (disp) disp.textContent = txt;
+          if (bar) bar.style.width = pct;
+          if (btnTog) btnTog.textContent = togTxt;
+          if (mDisp) mDisp.textContent = txt;
+          if (mBar) mBar.style.width = pct;
+          if (mBtnTog) mBtnTog.textContent = togTxt;
+        };
+
+        const toggleTimerFn = () => {
+          if (running) {
+            running = false;
+            if (iv) { clearInterval(iv); iv = null; }
+          } else {
+            running = true;
+            if (remSecs <= 0) remSecs = totalSecs;
+            iv = setInterval(() => {
+              remSecs--;
+              if (remSecs <= 0) {
+                remSecs = 0; running = false;
+                clearInterval(iv); iv = null;
+                showToast('🎉 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
+              }
+              drawTimer();
+            }, 1000);
+          }
+          drawTimer();
+        };
+        const resetTimerFn = () => {
+          running = false;
+          if (iv) { clearInterval(iv); iv = null; }
+          remSecs = totalSecs;
+          drawTimer();
+        };
+        if (mBtnTog) mBtnTog.addEventListener('click', toggleTimerFn);
+        if (mBtnRes) mBtnRes.addEventListener('click', resetTimerFn);
+
+        document.querySelectorAll('[data-lf-mins]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (iv) { clearInterval(iv); iv = null; }
+            running = false;
+            const mins = parseInt(btn.dataset.lfMins, 10) || 50;
+            totalSecs = mins * 60;
+            remSecs = totalSecs;
+            document.querySelectorAll('[data-lf-mins]').forEach(b => {
+              b.className = b === btn
+                ? 'px-1.5 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold transition'
+                : 'px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-slate-800/50 text-[10px] font-bold hover:bg-teal-600 hover:text-white transition';
+            });
+            drawTimer();
+          });
+        });
+
+        if (btnTog) btnTog.addEventListener('click', () => {
+          if (running) {
+            running = false;
+            if (iv) { clearInterval(iv); iv = null; }
+          } else {
+            running = true;
+            if (remSecs <= 0) remSecs = totalSecs;
+            iv = setInterval(() => {
+              remSecs--;
+              if (remSecs <= 0) {
+                remSecs = 0; running = false;
+                clearInterval(iv); iv = null;
+                showToast('🎉 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
+              }
+              drawTimer();
+            }, 1000);
+          }
+          drawTimer();
+        });
+
+        if (btnRes) btnRes.addEventListener('click', () => {
+          running = false;
+          if (iv) { clearInterval(iv); iv = null; }
+          remSecs = totalSecs;
+          drawTimer();
+        });
+        drawTimer();
+      })();
 
       function renderGreetingAndMeta() {
         updateLiveClockAndRail();
@@ -3489,6 +3806,17 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           state.sceneIndex = (state.sceneIndex + 1) % SCENES.length;
           saveState(); renderGreetingAndMeta();
           showToast(`منظره: ${SCENES[state.sceneIndex].name}`); return;
+        }
+        if (e.target.closest('[data-open-stats-modal]')) {
+          updateLiveClockAndRail();
+          openModal('mobileStatsModal');
+          return;
+        }
+        const closeTabBtn = e.target.closest('[data-close-and-tab]');
+        if (closeTabBtn) {
+          closeModal('mobileStatsModal');
+          switchTab(closeTabBtn.dataset.closeAndTab);
+          return;
         }
         if (e.target.closest('[data-open-theme-modal]')) {
           renderMobileScenePicker();
@@ -5799,9 +6127,16 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${overloaded && todayTks.length ? `<button type="button" id="loShiftLowBtn" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-amber-700 dark:text-amber-300">↪ انتقال کم‌اولویت به فردا</button>` : ''}
-              <button type="button" id="loStartDayBtn" class="px-3.5 py-1.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">🌅 شروع روز و ساعت‌بندی</button>
             </div>
           </div>
+          <!-- SINGLE PROMINENT START-DAY CTA -->
+          <button type="button" id="loStartDayBtn" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-l from-amber-500 via-orange-500 to-rose-500 hover:brightness-105 active:scale-[0.99] text-white shadow-lg shadow-orange-500/25 flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-2 text-xs sm:text-sm font-black">
+              <span class="text-lg leading-none">🌅</span>
+              <span>شروع روز و ساعت‌بندی ۲۴ ساعته</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-xl bg-white/20 backdrop-blur-sm text-[11px] font-extrabold shrink-0">چیدمان روی ساعت ←</span>
+          </button>
           <div class="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
             <div class="h-full rounded-full transition-all ${overloaded ? 'bg-rose-500' : 'bg-teal-500'}" style="width:${loadPct}%"></div>
           </div>
@@ -5865,11 +6200,14 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
     let pickerJY = isoToJalaliObj(todayISO()).jy;
     let pickerJM = isoToJalaliObj(todayISO()).jm;
 
+    let selectedRadialId = '__study__';
+
     function openMorningBriefing(manual = false) {
       const br = getBridge();
       if (!br) return;
       const st = br.getState();
       const cfg = getLifeCfg(st);
+      if (!cfg.dayWindow) cfg.dayWindow = { start: '14:00', end: '23:00' };
       const tISO = todayISO();
       const tomISO = addDaysISO(tISO, 1);
       const aftISO = addDaysISO(tISO, 2);
@@ -5877,8 +6215,40 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       const todayTks = getTodayTasks(st);
       const piSum = window.PI3 ? window.PI3.getTodaySummary() : null;
 
-      document.getElementById('lifeOsModalTitle').textContent = '🌅 شروع روز و مدیریت کارهای عقب‌افتاده';
-      document.getElementById('lifeOsModalSub').textContent = `امروز ${prettyISO(tISO)} • اول عقب‌افتاده‌ها را تعیین تکلیف کن، بعد برای کارهای امروز ساعت بذار`;
+      document.getElementById('lifeOsModalTitle').textContent = '🌅 شروع روز و حلقه ساعت ۲۴ ساعته';
+      document.getElementById('lifeOsModalSub').textContent = `امروز ${prettyISO(tISO)} • روی ساعت تعاملی بازه آزاد و زمان هر کار را با یک کلیک بچین`;
+
+      // Build unified list of schedulable blocks for the 24h Radial Clock
+      const palette = ['#0d9488', '#8b5cf6', '#f59e0b', '#10b981', '#ec4899', '#06b6d4'];
+      const blocks = [];
+      if (piSum && piSum.plan) {
+        const studyMins = Math.max(30, Math.min(300, Math.round((piSum.plan.pages / Math.max(1, piSum.plan.speed || 19)) * 60)));
+        blocks.push({
+          id: '__study__',
+          title: `🩺 مطالعه: ${piSum.plan.subject.name} (ص ${toFa(piSum.plan.pageStart)} تا ${toFa(piSum.plan.pageEnd)})`,
+          shortTitle: `🩺 ${piSum.plan.subject.name}`,
+          startMin: parseClock(cfg.roles.study.start || cfg.dayWindow.start || '14:30'),
+          durMin: studyMins,
+          color: '#3b82f6',
+          isStudy: true
+        });
+      }
+      todayTks.forEach((tk, idx) => {
+        blocks.push({
+          id: tk.id,
+          title: tk.title,
+          shortTitle: tk.title.length > 22 ? tk.title.slice(0, 22) + '…' : tk.title,
+          startMin: parseClock(tk.scheduledTime || '19:00'),
+          durMin: Math.max(15, Number(tk.estMins) || 30),
+          color: palette[idx % palette.length],
+          priority: tk.priority,
+          taskRef: tk
+        });
+      });
+
+      if (!blocks.some(b => b.id === selectedRadialId) && blocks.length) {
+        selectedRadialId = blocks[0].id;
+      }
 
       const renderMiniCalendar = () => {
         if (!pickerTargetTaskId) return '';
@@ -5911,83 +6281,208 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         `;
       };
 
+      // Build Interactive Animated 24-Hour SVG Radial Day Clock
+      const buildRadialClockSVG = () => {
+        const cx = 135, cy = 135, rArc = 92, rNum = 116;
+        const circ = 2 * Math.PI * rArc;
+        const winStart = parseClock(cfg.dayWindow.start || '14:00');
+        const winEnd = Math.max(winStart + 60, parseClock(cfg.dayWindow.end || '23:00'));
+        const winLen = Math.min(1440, winEnd - winStart);
+        const winDash = (winLen / 1440) * circ;
+        const winRot = (winStart / 1440) * 360 - 90;
+
+        const nowD = new Date();
+        const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+        const nowAngle = ((nowMin / 1440) * 360 - 90) * (Math.PI / 180);
+        const nx = cx + Math.cos(nowAngle) * (rArc - 10);
+        const ny = cy + Math.sin(nowAngle) * (rArc - 10);
+
+        const hourLabels = Array.from({ length: 24 }, (_, h) => {
+          const ang = ((h / 24) * 360 - 90) * (Math.PI / 180);
+          const x = cx + Math.cos(ang) * rNum;
+          const y = cy + Math.sin(ang) * rNum;
+          const isMajor = h % 3 === 0;
+          const inWin = (h * 60) >= winStart && (h * 60) <= winEnd;
+          return `<g data-lo-hour="${h}" class="radial-hour-btn">
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10.5" fill="transparent" />
+            <text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" text-anchor="middle" font-size="${isMajor ? '10.5' : '8.5'}" font-weight="${isMajor ? '800' : '600'}" fill="${inWin ? 'currentColor' : 'rgba(148,163,184,0.75)'}">${toFa(h)}</text>
+          </g>`;
+        }).join('');
+
+        const blockArcs = blocks.map(b => {
+          const frac = Math.max(0.015, Math.min(0.45, b.durMin / 1440));
+          const dash = frac * circ;
+          const rot = (b.startMin / 1440) * 360 - 90;
+          const isSel = b.id === selectedRadialId;
+          return `<circle data-lo-arc="${b.id}" class="radial-arc" cx="${cx}" cy="${cy}" r="${rArc}" fill="none"
+            stroke="${b.color}" stroke-width="${isSel ? 17 : 12}" stroke-linecap="round"
+            stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}"
+            transform="rotate(${rot.toFixed(2)} ${cx} ${cy})"
+            opacity="${isSel ? '1' : '0.82'}" />`;
+        }).join('');
+
+        const sel = blocks.find(b => b.id === selectedRadialId);
+        const selStartStr = sel ? toFa(fmtClock(sel.startMin)) : '--:--';
+        const selEndStr = sel ? toFa(fmtClock(sel.startMin + sel.durMin)) : '--:--';
+
+        return `
+          <div class="flex flex-col items-center justify-center clock-animate-in">
+            <div class="relative w-[270px] h-[270px] select-none">
+              <svg id="loRadialClockSvg" viewBox="0 0 270 270" class="w-full h-full">
+                <!-- Base 24h Track -->
+                <circle cx="${cx}" cy="${cy}" r="${rArc}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="14" />
+                <!-- Free Window Highlight -->
+                <circle cx="${cx}" cy="${cy}" r="${rArc}" fill="none" stroke="rgba(20,184,166,0.24)" stroke-width="18"
+                  stroke-dasharray="${winDash.toFixed(2)} ${(circ - winDash).toFixed(2)}"
+                  transform="rotate(${winRot.toFixed(2)} ${cx} ${cy})" />
+                <!-- Scheduled Task & Study Arcs -->
+                ${blockArcs}
+                <!-- Live Current-Time Needle -->
+                <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="3 2" opacity="0.8" />
+                <circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.2" fill="#f43f5e" />
+                <!-- Clickable 24-Hour Numbers -->
+                ${hourLabels}
+              </svg>
+              <!-- Center Interactive Readout -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-12 text-center">
+                ${sel ? `
+                  <span class="w-2.5 h-2.5 rounded-full mb-1" style="background:${sel.color}"></span>
+                  <p class="text-[11px] font-extrabold leading-tight line-clamp-2">${esc(sel.shortTitle)}</p>
+                  <p class="text-xs font-black text-teal-700 dark:text-teal-300 mt-1">${selStartStr} تا ${selEndStr}</p>
+                  <div class="flex items-center gap-1.5 mt-1.5 pointer-events-auto">
+                    <button type="button" id="loNudgeMinus" class="pill px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-teal-600 hover:text-white transition">−۱۵د</button>
+                    <button type="button" id="loNudgePlus" class="pill px-2 py-0.5 rounded-lg text-[10px] font-bold hover:bg-teal-600 hover:text-white transition">+۱۵د</button>
+                  </div>
+                ` : `<p class="text-[11px] text-muted font-bold">کاری انتخاب نشده</p>`}
+              </div>
+            </div>
+            <p class="text-[10px] text-muted text-center -mt-1">💡 یک کار را انتخاب کن و روی هر عدد ساعت (۰ تا ۲۳) کلیک کن تا همان‌جا جابه‌جا شود</p>
+          </div>
+        `;
+      };
+
       const body = document.getElementById('lifeOsModalBody');
       body.innerHTML = `
         <!-- SECTION A: OVERDUE TASKS WITH CALENDAR RESCHEDULER -->
         ${overdue.length ? `
-          <div class="space-y-2.5">
+          <div class="space-y-2">
             <div class="flex items-center justify-between flex-wrap gap-2">
-              <h4 class="text-xs sm:text-sm font-extrabold text-rose-700 dark:text-rose-300">🚨 کارهای عقب‌افتاده (${toFa(overdue.length)} مورد) — پیشنهاد: اول همین‌ها را تعیین تکلیف کن</h4>
+              <h4 class="text-xs sm:text-sm font-extrabold text-rose-700 dark:text-rose-300">🚨 کارهای عقب‌افتاده (${toFa(overdue.length)} مورد)</h4>
               <button type="button" id="loMoveAllTom" class="pill px-2.5 py-1 rounded-xl text-[11px] font-bold">↪ انتقال همه به فردا</button>
             </div>
             ${renderMiniCalendar()}
-            <div class="space-y-2">
+            <div class="space-y-1.5">
               ${overdue.map(tk => `
-                <div class="glass rounded-2xl p-3 border-r-4 border-rose-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="glass rounded-2xl p-2.5 border-r-4 border-rose-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <div class="font-bold text-xs sm:text-sm">${esc(tk.title)}</div>
-                    <div class="text-[11px] text-muted">تاریخ قبلی: ${prettyISOShort(tk.dueDate)}</div>
+                    <div class="font-bold text-xs">${esc(tk.title)}</div>
+                    <div class="text-[10px] text-muted">تاریخ قبلی: ${prettyISOShort(tk.dueDate)}</div>
                   </div>
                   <div class="flex items-center gap-1 flex-wrap">
-                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${tISO}" data-lo-hi="1" class="px-2.5 py-1.5 rounded-xl bg-teal-600 text-white text-[11px] font-bold">امروز (اولویت ۱)</button>
-                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${tomISO}" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold">فردا</button>
-                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${aftISO}" class="pill px-2 py-1.5 rounded-xl text-[11px] font-bold">پس‌فردا</button>
-                    <button type="button" data-lo-cal="${tk.id}" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold">📅 تقویم</button>
+                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${tISO}" data-lo-hi="1" class="px-2.5 py-1 rounded-xl bg-teal-600 text-white text-[11px] font-bold">امروز</button>
+                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${tomISO}" class="pill px-2.5 py-1 rounded-xl text-[11px] font-bold">فردا</button>
+                    <button type="button" data-lo-mv="${tk.id}" data-lo-dt="${aftISO}" class="pill px-2.5 py-1 rounded-xl text-[11px] font-bold">پس‌فردا</button>
+                    <button type="button" data-lo-cal="${tk.id}" class="pill px-2 py-1 rounded-xl text-[11px] font-bold">📅</button>
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
-        ` : `<div class="glass rounded-2xl p-3 text-xs text-emerald-700 dark:text-emerald-300 font-bold">✓ هیچ کار عقب‌افتاده‌ای از روزهای قبل نداری!</div>`}
+        ` : ''}
 
-        <!-- SECTION B: TODAY'S PRIORITIES + TIME SLOTTING -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h4 class="text-xs sm:text-sm font-extrabold">☀️ اولویت‌های امروز و اختصاص ساعت</h4>
-            <button type="button" id="loAutoSlotModal" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-bold">✨ چیدمان خودکار ساعت‌ها</button>
-          </div>
-
-          ${piSum && piSum.plan ? `
-            <div class="glass rounded-2xl p-3 border-r-4 border-blue-500 flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <div class="text-xs font-extrabold">🩺 مطالعه امروز: ${esc(piSum.plan.subject.name)} (ص ${toFa(piSum.plan.pageStart)} تا ${toFa(piSum.plan.pageEnd)})</div>
-                <div class="text-[11px] text-muted">بازه پیشنهادی: ${toFa(cfg.roles.study.start)} تا ${toFa(cfg.roles.study.end)} • ${toFa(piSum.plan.pages)} صفحه</div>
+        <!-- SECTION B: INTERACTIVE 24H RADIAL DAY CLOCK -->
+        <div class="space-y-3">
+          <!-- Free Window Quick Presets + Custom Range -->
+          <div class="glass rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs font-extrabold">🕒 بازه آزاد امروزت کی تا کی است؟</span>
+              <button type="button" id="loAutoSlotModal" class="px-3 py-1.5 rounded-xl bg-gradient-to-l from-blue-600 to-teal-600 hover:opacity-95 text-white text-[11px] font-extrabold shadow-sm transition">✨ چیدمان خودکار روی ساعت</button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-lo-preset="14:00|23:00" class="pill px-2.5 py-1 rounded-xl text-[10px] font-bold ${cfg.dayWindow.start==='14:00'&&cfg.dayWindow.end==='23:00'?'bg-teal-600 text-white':''}">معمول ۱۴ تا ۲۳</button>
+              <button type="button" data-lo-preset="10:00|23:00" class="pill px-2.5 py-1 rounded-xl text-[10px] font-bold ${cfg.dayWindow.start==='10:00'&&cfg.dayWindow.end==='23:00'?'bg-teal-600 text-white':''}">پنج‌شنبه ۱۰ تا ۲۳</button>
+              <button type="button" data-lo-preset="12:00|23:00" class="pill px-2.5 py-1 rounded-xl text-[10px] font-bold ${cfg.dayWindow.start==='12:00'&&cfg.dayWindow.end==='23:00'?'bg-teal-600 text-white':''}">زودتر ۱۲ تا ۲۳</button>
+              <button type="button" data-lo-preset="18:00|23:55" class="pill px-2.5 py-1 rounded-xl text-[10px] font-bold ${cfg.dayWindow.start==='18:00'?'bg-teal-600 text-white':''}">شبانه ۱۸ تا ۲۴</button>
+              <div class="flex items-center gap-1 mr-auto">
+                <input type="time" id="loWinStart" value="${cfg.dayWindow.start || '14:00'}" class="pill px-2 py-0.5 rounded-lg text-[11px] font-bold" />
+                <span class="text-[10px] text-muted">تا</span>
+                <input type="time" id="loWinEnd" value="${cfg.dayWindow.end || '23:00'}" class="pill px-2 py-0.5 rounded-lg text-[11px] font-bold" />
               </div>
-              <span class="pill px-2.5 py-1 rounded-xl text-[11px] font-bold">اولویت اصلی</span>
             </div>
-          ` : ''}
+          </div>
 
-          ${todayTks.length ? `
-            <div class="space-y-2">
-              ${todayTks.map(tk => `
-                <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
-                  <div class="min-w-0 flex-1">
-                    <div class="text-xs font-bold">${esc(tk.title)}</div>
-                    <div class="text-[10px] text-muted">اولویت: ${tk.priority === 'high' ? 'فوری 🔴' : (tk.priority === 'low' ? 'عادی' : 'متوسط')}</div>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <input type="time" data-lo-time="${tk.id}" value="${tk.scheduledTime || '19:00'}" class="pill px-2 py-1 rounded-xl text-xs font-bold" style="width:105px" />
-                    <input type="number" min="10" step="10" data-lo-dur="${tk.id}" value="${tk.estMins || 30}" class="pill px-2 py-1 rounded-xl text-xs font-bold text-center" style="width:62px" title="مدت به دقیقه" />
-                    <span class="text-[10px] text-muted">د</span>
-                  </div>
-                </div>
-              `).join('')}
+          <!-- Clock + Selectable Blocks Split View -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+            <div class="glass rounded-2xl p-3 flex items-center justify-center">
+              ${buildRadialClockSVG()}
             </div>
-          ` : `<div class="text-xs text-muted text-center py-3">کار جداگانه‌ای برای امروز ثبت نشده است.</div>`}
+            <div class="space-y-2 max-h-[290px] overflow-y-auto pr-0.5">
+              ${blocks.length ? blocks.map(b => {
+                const isSel = b.id === selectedRadialId;
+                return `
+                  <div data-lo-select="${b.id}" class="cursor-pointer glass rounded-2xl p-2.5 transition border-2 ${isSel ? 'border-teal-500 shadow-md' : 'border-transparent hover:border-white/30'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
+                        <span class="text-xs font-extrabold truncate">${esc(b.title)}</span>
+                      </div>
+                      <span class="text-[10px] font-bold text-muted shrink-0">${toFa(b.durMin)} د</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5 mt-2">
+                      <span class="text-[10px] text-muted">${b.isStudy ? 'اولویت اصلی مطالعه' : (b.priority === 'high' ? 'فوری 🔴' : 'تسک امروز')}</span>
+                      <div class="flex items-center gap-1">
+                        <input type="time" data-lo-block-time="${b.id}" value="${fmtClock(b.startMin)}" class="pill px-2 py-0.5 rounded-lg text-[11px] font-bold" style="width:94px" />
+                        ${!b.isStudy ? `<input type="number" min="15" step="15" data-lo-dur="${b.id}" value="${b.durMin}" class="pill px-1.5 py-0.5 rounded-lg text-[11px] font-bold text-center" style="width:52px" />` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<div class="text-xs text-muted text-center py-6">کاری برای امروز ثبت نشده است.</div>`}
+            </div>
+          </div>
         </div>
       `;
 
       document.getElementById('lifeOsModalFoot').innerHTML = `
-        <span class="text-[11px] text-muted">با تأیید، ساعت‌های امروز در تایم‌لاین ثبت می‌شوند.</span>
+        <span class="text-[11px] text-muted">با تأیید، همین ساعت‌ها روی تایم‌لاین امروزت می‌نشینند.</span>
         <div class="flex items-center gap-2">
           <button type="button" id="loCancelBtn" class="pill px-4 py-2 rounded-xl text-xs font-bold">بستن</button>
-          <button type="button" id="loConfirmDayBtn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">✓ شروع روز با این برنامه</button>
+          <button type="button" id="loConfirmDayBtn" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow">✓ ثبت در برنامه امروز</button>
         </div>
       `;
 
       document.getElementById('lifeOsModal').classList.remove('hidden');
 
-      // Wire events
+      const setBlockStart = (id, newStartMin) => {
+        const clamped = Math.max(0, Math.min(23 * 60 + 45, newStartMin));
+        const timeStr = fmtClock(clamped);
+        if (id === '__study__') {
+          cfg.roles.study.start = timeStr;
+        } else {
+          const tk = st.tasks.find(x => x.id === id);
+          if (tk) tk.scheduledTime = timeStr;
+        }
+        br.save();
+        openMorningBriefing(true);
+      };
+
+      const packAllInWindow = () => {
+        let cur = parseClock(cfg.dayWindow.start || '14:00');
+        const endLim = Math.max(cur + 60, parseClock(cfg.dayWindow.end || '23:00'));
+        blocks.forEach(b => {
+          const slotStart = Math.min(cur, Math.max(0, endLim - b.durMin));
+          if (b.isStudy) {
+            cfg.roles.study.start = fmtClock(slotStart);
+          } else if (b.taskRef) {
+            b.taskRef.scheduledTime = fmtClock(slotStart);
+          }
+          cur = slotStart + b.durMin + 15; // 15-min breathing break
+        });
+        br.save();
+        openMorningBriefing(true);
+      };
+
+      // Wire Overdue events
       const bAllTom = document.getElementById('loMoveAllTom');
       if (bAllTom) bAllTom.onclick = () => {
         overdue.forEach(tk => { tk.dueDate = tomISO; });
@@ -6018,26 +6513,69 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           if (tk) { tk.dueDate = b.dataset.loPickIso; pickerTargetTaskId = null; br.save(); openMorningBriefing(true); br.renderAll(); }
         };
       });
+
+      // Wire Radial Clock & Window Presets
+      body.querySelectorAll('[data-lo-preset]').forEach(b => {
+        b.onclick = () => {
+          const [s, e] = b.dataset.loPreset.split('|');
+          cfg.dayWindow = { start: s, end: e };
+          packAllInWindow();
+        };
+      });
+      const wsInp = document.getElementById('loWinStart');
+      const weInp = document.getElementById('loWinEnd');
+      if (wsInp) wsInp.onchange = () => { cfg.dayWindow.start = wsInp.value || '14:00'; br.save(); openMorningBriefing(true); };
+      if (weInp) weInp.onchange = () => { cfg.dayWindow.end = weInp.value || '23:00'; br.save(); openMorningBriefing(true); };
+
       const bAutoM = document.getElementById('loAutoSlotModal');
-      if (bAutoM) bAutoM.onclick = () => { autoScheduleTodayTasks(st); openMorningBriefing(true); };
+      if (bAutoM) bAutoM.onclick = () => packAllInWindow();
+
+      body.querySelectorAll('[data-lo-arc], [data-lo-select]').forEach(el => {
+        el.onclick = (ev) => {
+          if (ev.target.tagName === 'INPUT') return;
+          selectedRadialId = el.dataset.loArc || el.dataset.loSelect;
+          openMorningBriefing(true);
+        };
+      });
+      body.querySelectorAll('[data-lo-hour]').forEach(el => {
+        el.onclick = () => {
+          const h = parseInt(el.dataset.loHour, 10);
+          if (!isNaN(h) && selectedRadialId) setBlockStart(selectedRadialId, h * 60);
+        };
+      });
+      const nMinus = document.getElementById('loNudgeMinus');
+      const nPlus = document.getElementById('loNudgePlus');
+      if (nMinus) nMinus.onclick = () => {
+        const sel = blocks.find(b => b.id === selectedRadialId);
+        if (sel) setBlockStart(sel.id, sel.startMin - 15);
+      };
+      if (nPlus) nPlus.onclick = () => {
+        const sel = blocks.find(b => b.id === selectedRadialId);
+        if (sel) setBlockStart(sel.id, sel.startMin + 15);
+      };
+
+      body.querySelectorAll('[data-lo-block-time]').forEach(inp => {
+        inp.onchange = () => {
+          setBlockStart(inp.dataset.loBlockTime, parseClock(inp.value || '19:00'));
+        };
+      });
+      body.querySelectorAll('[data-lo-dur]').forEach(inp => {
+        inp.onchange = () => {
+          const tk = st.tasks.find(x => x.id === inp.dataset.loDur);
+          if (tk) { tk.estMins = Math.max(15, Number(inp.value) || 30); br.save(); openMorningBriefing(true); }
+        };
+      });
 
       document.getElementById('loCancelBtn').onclick = () => {
         cfg.lastBriefingISO = tISO; br.save();
         document.getElementById('lifeOsModal').classList.add('hidden');
       };
       document.getElementById('loConfirmDayBtn').onclick = () => {
-        body.querySelectorAll('[data-lo-time]').forEach(inp => {
-          const tk = st.tasks.find(x => x.id === inp.dataset.loTime);
-          if (tk) tk.scheduledTime = inp.value;
-        });
-        body.querySelectorAll('[data-lo-dur]').forEach(inp => {
-          const tk = st.tasks.find(x => x.id === inp.dataset.loDur);
-          if (tk) tk.estMins = Math.max(10, Number(inp.value) || 30);
-        });
         cfg.lastBriefingISO = tISO;
         br.save();
         document.getElementById('lifeOsModal').classList.add('hidden');
         br.renderAll();
+        if (typeof window.LifeOS !== 'undefined' && window.LifeOS.refresh) window.LifeOS.refresh();
       };
     }
 
@@ -6080,7 +6618,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       }
     });
 
-    window.LifeOS = { renderTodayCockpit, openMorningBriefing, syncCalendarYearUI };
+    window.LifeOS = { renderTodayCockpit, openMorningBriefing, syncCalendarYearUI, refresh: renderTodayCockpit };
 
     // Boot: render Today cockpit + auto-open Morning Briefing once on a new day if overdue items exist
     setTimeout(() => {
