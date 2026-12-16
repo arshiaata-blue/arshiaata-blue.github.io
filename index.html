@@ -2386,11 +2386,38 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (btnCol) btnCol.addEventListener('click', () => applyCollapse(true));
         if (btnExp) btnExp.addEventListener('click', () => applyCollapse(false));
 
-        // Focus Timer
+        // Focus Timer (Real-Clock Timestamp-Based: Never drifts or stops when phone locks!)
         let totalSecs = 50 * 60;
         let remSecs = totalSecs;
+        let targetEndMs = 0;
         let running = false;
         let iv = null;
+        let wakeLockSentinel = null;
+        let keepAwakeEnabled = true;
+        try { if (localStorage.getItem('cc_timer_wake') === '0') keepAwakeEnabled = false; } catch (e) {}
+
+        const acquireWakeLock = async () => {
+          if (!keepAwakeEnabled || !running) return;
+          try {
+            if ('wakeLock' in navigator && !wakeLockSentinel) {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            }
+          } catch (e) {}
+        };
+        const releaseWakeLock = async () => {
+          try {
+            if (wakeLockSentinel) { await wakeLockSentinel.release(); wakeLockSentinel = null; }
+          } catch (e) {}
+        };
+
+        const persistTimerState = () => {
+          try {
+            localStorage.setItem('cc_timer_state', JSON.stringify({
+              totalSecs, remSecs, targetEndMs, running
+            }));
+          } catch (e) {}
+        };
         const disp = document.getElementById('lfTimerDisplay');
         const bar = document.getElementById('lfTimerBar');
         const btnTog = document.getElementById('lfBtnToggle');
@@ -2454,15 +2481,45 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         let customAudio = null;
         let customTrackName = '';
         let ambientNodes = null;
+        let synthDestNode = null;
+        let synthBridgeAudio = null;
 
         const ensureAudioCtx = () => {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
-          if (!audioCtx) audioCtx = new AC();
+          if (!audioCtx) {
+            audioCtx = new AC();
+            // Bridge Web Audio to a real HTML <audio> stream so mobile lock screens treat it as active media
+            try {
+              if (typeof audioCtx.createMediaStreamDestination === 'function') {
+                synthDestNode = audioCtx.createMediaStreamDestination();
+                synthBridgeAudio = new Audio();
+                synthBridgeAudio.srcObject = synthDestNode.stream;
+                synthBridgeAudio.setAttribute('playsinline', '');
+              }
+            } catch (e) { synthDestNode = null; synthBridgeAudio = null; }
+          }
           if (audioCtx.state === 'suspended') {
             try { audioCtx.resume(); } catch (e) {}
           }
           return audioCtx;
+        };
+
+        const getSynthOutput = (ctx) => synthDestNode || ctx.destination;
+
+        const updateMediaSession = (isPlaying) => {
+          try {
+            if (!('mediaSession' in navigator)) return;
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: (document.getElementById('lfTimerLabel') || {}).textContent || 'تایمر تمرکز',
+              artist: getSelectedSoundLabel(),
+              album: 'برنامه‌ریز هوشمند عرشیا'
+            });
+            navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+            navigator.mediaSession.setActionHandler('play', () => { if (!running) toggleTimerFn(); });
+            navigator.mediaSession.setActionHandler('pause', () => { if (running) toggleTimerFn(); });
+            navigator.mediaSession.setActionHandler('stop', () => { resetTimerFn(); });
+          } catch (e) {}
         };
 
         const playGentleChime = () => {
@@ -2556,7 +2613,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             lfoFG.gain.setValueAtTime(260, now);
             lfoF.connect(lfoFG);
             lfoFG.connect(flt.frequency);
-            src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+            src.connect(flt); flt.connect(g); g.connect(getSynthOutput(ctx));
             src.start(); lfo.start(); lfoF.start();
             stops.push(() => src.stop(), () => lfo.stop(), () => lfoF.stop());
           } else if (mode === 'waterfall') {
@@ -2574,7 +2631,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, now);
             g.gain.linearRampToValueAtTime(0.20, now + 0.5);
-            src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(getSynthOutput(ctx));
             src.start();
             stops.push(() => src.stop());
           } else if (mode === 'fireplace') {
@@ -2587,7 +2644,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             lp.frequency.setValueAtTime(220, now);
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.26, now);
-            src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.connect(lp); lp.connect(g); g.connect(getSynthOutput(ctx));
             src.start();
             const crackleIv = setInterval(() => {
               if (!audioCtx || audioCtx.state !== 'running') return;
@@ -2599,7 +2656,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
               cg.gain.setValueAtTime(0.0001, t);
               cg.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.05, t + 0.005);
               cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-              o.connect(cg); cg.connect(ctx.destination);
+              o.connect(cg); cg.connect(getSynthOutput(ctx));
               o.start(t); o.stop(t + 0.05);
             }, 340);
             stops.push(() => src.stop(), () => clearInterval(crackleIv));
@@ -2625,7 +2682,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
                 g.gain.setValueAtTime(0.0001, t + idx * 0.08);
                 g.gain.linearRampToValueAtTime(0.045, t + idx * 0.08 + 0.6);
                 g.gain.exponentialRampToValueAtTime(0.0001, t + 4.4);
-                o.connect(g); g.connect(ctx.destination);
+                o.connect(g); g.connect(getSynthOutput(ctx));
                 o.start(t + idx * 0.08);
                 o.stop(t + 4.5);
               });
@@ -2643,7 +2700,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             o2.frequency.setValueAtTime(226, now);
             g.gain.setValueAtTime(0.001, now);
             g.gain.linearRampToValueAtTime(0.065, now + 0.8);
-            o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+            o1.connect(g); o2.connect(g); g.connect(getSynthOutput(ctx));
             o1.start(); o2.start();
             stops.push(() => o1.stop(), () => o2.stop());
           } else if (mode === 'forest') {
@@ -2657,7 +2714,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             flt.Q.setValueAtTime(0.8, now);
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.18, now);
-            src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+            src.connect(flt); flt.connect(g); g.connect(getSynthOutput(ctx));
             src.start();
             const birdIv = setInterval(() => {
               if (!audioCtx || audioCtx.state !== 'running' || Math.random() > 0.55) return;
@@ -2671,7 +2728,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
               bg.gain.setValueAtTime(0.0001, t);
               bg.gain.exponentialRampToValueAtTime(0.028, t + 0.03);
               bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-              o.connect(bg); bg.connect(ctx.destination);
+              o.connect(bg); bg.connect(getSynthOutput(ctx));
               o.start(t); o.stop(t + 0.2);
             }, 2600);
             stops.push(() => src.stop(), () => clearInterval(birdIv));
@@ -2686,7 +2743,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, now);
             g.gain.linearRampToValueAtTime(0.28, now + 0.5);
-            src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.connect(lp); lp.connect(g); g.connect(getSynthOutput(ctx));
             src.start();
             stops.push(() => src.stop());
           } else {
@@ -2703,7 +2760,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, now);
             g.gain.linearRampToValueAtTime(0.16, now + 0.5);
-            src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(getSynthOutput(ctx));
             src.start();
             stops.push(() => src.stop());
           }
@@ -2715,23 +2772,32 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           ensureAudioCtx();
           if (selectedSoundId === 'custom' && customAudio) {
             stopRainAmbient();
+            if (synthBridgeAudio) { try { synthBridgeAudio.pause(); } catch (e) {} }
             customAudio.loop = true;
             customAudio.volume = 0.65;
             customAudio.play().catch(() => {});
           } else {
             if (customAudio) { try { customAudio.pause(); } catch (e) {} }
             startSynthSoundscape(selectedSoundId);
+            if (selectedSoundId !== 'none' && synthBridgeAudio) {
+              synthBridgeAudio.play().catch(() => {});
+            }
           }
+          updateMediaSession(true);
         };
 
         const pauseFocusAudio = () => {
           if (customAudio) { try { customAudio.pause(); } catch (e) {} }
+          if (synthBridgeAudio) { try { synthBridgeAudio.pause(); } catch (e) {} }
           stopRainAmbient();
+          updateMediaSession(false);
         };
 
         const stopFocusAudio = () => {
           if (customAudio) { try { customAudio.pause(); customAudio.currentTime = 0; } catch (e) {} }
+          if (synthBridgeAudio) { try { synthBridgeAudio.pause(); } catch (e) {} }
           stopRainAmbient();
+          updateMediaSession(false);
         };
 
         const getSelectedSoundLabel = () => {
@@ -2858,36 +2924,92 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
 
         syncAudioUI();
 
-        const toggleTimerFn = () => {
-          if (running) {
+        const tickFromRealClock = () => {
+          if (!running || !targetEndMs) return;
+          const left = Math.max(0, Math.ceil((targetEndMs - Date.now()) / 1000));
+          remSecs = left;
+          if (remSecs <= 0) {
+            remSecs = 0;
             running = false;
+            targetEndMs = 0;
             if (iv) { clearInterval(iv); iv = null; }
-            pauseFocusAudio();
-          } else {
-            running = true;
-            if (remSecs <= 0) remSecs = totalSecs;
-            startFocusAudio();
-            iv = setInterval(() => {
-              remSecs--;
-              if (remSecs <= 0) {
-                remSecs = 0; running = false;
-                clearInterval(iv); iv = null;
-                stopFocusAudio();
-                playGentleChime();
-                showToast('🔔 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
-              }
-              drawTimer();
-            }, 1000);
+            stopFocusAudio();
+            releaseWakeLock();
+            persistTimerState();
+            playGentleChime();
+            showToast('🔔 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
           }
           drawTimer();
         };
-        const resetTimerFn = () => {
-          running = false;
-          if (iv) { clearInterval(iv); iv = null; }
-          stopFocusAudio();
-          remSecs = totalSecs;
+
+        const toggleTimerFn = () => {
+          if (running) {
+            tickFromRealClock();
+            running = false;
+            targetEndMs = 0;
+            if (iv) { clearInterval(iv); iv = null; }
+            pauseFocusAudio();
+            releaseWakeLock();
+            persistTimerState();
+          } else {
+            running = true;
+            if (remSecs <= 0) remSecs = totalSecs;
+            targetEndMs = Date.now() + remSecs * 1000;
+            persistTimerState();
+            acquireWakeLock();
+            startFocusAudio();
+            if (iv) clearInterval(iv);
+            iv = setInterval(tickFromRealClock, 500);
+          }
           drawTimer();
         };
+
+        const resetTimerFn = () => {
+          running = false;
+          targetEndMs = 0;
+          if (iv) { clearInterval(iv); iv = null; }
+          stopFocusAudio();
+          releaseWakeLock();
+          remSecs = totalSecs;
+          persistTimerState();
+          drawTimer();
+        };
+
+        // Resync timer immediately when phone unlocks / tab returns to foreground
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && running) {
+            tickFromRealClock();
+            acquireWakeLock();
+            if (audioCtx && audioCtx.state === 'suspended') {
+              try { audioCtx.resume(); } catch (e) {}
+            }
+          }
+        });
+        window.addEventListener('focus', () => {
+          if (running) tickFromRealClock();
+        });
+
+        // Restore running timer seamlessly even if mobile OS reloaded the tab
+        try {
+          const savedT = JSON.parse(localStorage.getItem('cc_timer_state') || 'null');
+          if (savedT && savedT.totalSecs) {
+            totalSecs = Number(savedT.totalSecs) || 3000;
+            if (savedT.running && savedT.targetEndMs) {
+              const left = Math.max(0, Math.ceil((savedT.targetEndMs - Date.now()) / 1000));
+              if (left > 0) {
+                remSecs = left;
+                targetEndMs = savedT.targetEndMs;
+                running = true;
+                iv = setInterval(tickFromRealClock, 500);
+              } else {
+                remSecs = 0; running = false; targetEndMs = 0;
+                persistTimerState();
+              }
+            } else if (typeof savedT.remSecs === 'number') {
+              remSecs = savedT.remSecs;
+            }
+          }
+        } catch (e) {}
         if (mBtnTog) mBtnTog.addEventListener('click', toggleTimerFn);
         if (mBtnRes) mBtnRes.addEventListener('click', resetTimerFn);
 
@@ -2898,7 +3020,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           running = false;
           pauseFocusAudio();
           totalSecs = m * 60;
-          remSecs = totalSecs;
+          remSecs = totalSecs; targetEndMs = 0; releaseWakeLock(); persistTimerState();
           document.querySelectorAll('[data-lf-mins]').forEach(b => {
             const bm = parseInt(b.dataset.lfMins, 10);
             b.className = bm === m
@@ -2946,7 +3068,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             running = false;
             const mins = parseInt(btn.dataset.lfMins, 10) || 50;
             totalSecs = mins * 60;
-            remSecs = totalSecs;
+            remSecs = totalSecs; targetEndMs = 0; releaseWakeLock(); persistTimerState();
             document.querySelectorAll('[data-lf-mins]').forEach(b => {
               b.className = b === btn
                 ? 'px-1.5 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold transition'
