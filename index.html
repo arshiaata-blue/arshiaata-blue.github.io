@@ -5615,6 +5615,15 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       if (typeof pi.catchUpDebt !== 'number') pi.catchUpDebt = 0;
       if (!Array.isArray(pi.reviews)) pi.reviews = [];
       if (!Array.isArray(pi.studyLogs)) pi.studyLogs = [];
+      // Automatically deduplicate identical reviews & remove orphan reviews silently (zero UI buttons needed)
+      const seenRevKeys = new Set();
+      pi.reviews = pi.reviews.filter(r => {
+        if (!r) return false;
+        const k = `${r.subjectId}|${r.dueDate}|${r.type}|${r.pageStart}|${r.pageEnd}|${r.status}`;
+        if (seenRevKeys.has(k)) return false;
+        seenRevKeys.add(k);
+        return true;
+      });
       return pi;
     }
 
@@ -5739,8 +5748,8 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (baseBudget <= 0) continue;
 
         let extraCatchUp = 0;
-        if (remainingDebt > 0) {
-          const maxExtra = Math.max(1, Math.round(baseBudget * 0.15)); // 15% max gentle pressure cap
+        if (remainingDebt > 0 && hrs < 5) {
+          const maxExtra = Math.max(1, Math.round(baseBudget * 0.15)); // 15% gentle cap on regular days only (never on heavy 6.5h days)
           extraCatchUp = Math.min(remainingDebt, maxExtra);
           remainingDebt -= extraCatchUp;
         }
@@ -5778,7 +5787,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       return { anchor, days, subjectEndDates, groupEndDates };
     }
 
-    function createReviewsForSession(sub, pageStart, pageEnd, topic, actualDate, mastery) {
+    function createReviewsForSession(sub, pageStart, pageEnd, topic, actualDate, mastery, logId = null) {
       const d = getData();
       const label = topic || `${sub.name} — ص ${toFa(pageStart)} تا ${toFa(pageEnd)}`;
       const offsets = [
@@ -5787,6 +5796,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       offsets.forEach(o => {
         d.reviews.push({
           id: uid('rev'),
+          logId: logId || null,
           subjectId: sub.id,
           subjectName: sub.name,
           topicTitle: label,
@@ -5918,11 +5928,13 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         const mins = Math.max(5, Number(document.getElementById('p3LogMins').value) || 60);
         const dt = toEn(dtInp.value).trim();
         if (!parseJ(dt)) return;
-        // Prevent accidental duplicate log for same date, subject, and exact page range
-        const isDup = d.studyLogs.some(l => l.date === dt && l.subjectId === sub.id && Number(l.pageStart) === ps && Number(l.pageEnd) === pe);
-        if (isDup) {
-          closeModal();
-          return;
+        const editId = prefill.editLogId || null;
+        if (!editId) {
+          const isDup = d.studyLogs.some(l => l.date === dt && l.subjectId === sub.id && Number(l.pageStart) === ps && Number(l.pageEnd) === pe);
+          if (isDup) {
+            closeModal();
+            return;
+          }
         }
         saveBtn.disabled = true;
         const mastery = document.getElementById('p3LogMastery').value;
@@ -5930,16 +5942,25 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         const topicLabel = topicRaw ? `${sub.name} — ${topicRaw} (ص ${toFa(ps)} تا ${toFa(pe)})` : `${sub.name} — ص ${toFa(ps)} تا ${toFa(pe)}`;
         const actualRead = pe - ps + 1;
 
-        const expectedPages = dayNewPages(dt, sub) || actualRead;
-        const delta = expectedPages - actualRead;
-        d.catchUpDebt = Math.max(0, Math.round((Number(d.catchUpDebt) || 0) + delta));
+        if (editId) {
+          const oldIdx = d.studyLogs.findIndex(x => x.id === editId);
+          if (oldIdx !== -1) {
+            const oldLg = d.studyLogs[oldIdx];
+            d.studyLogs.splice(oldIdx, 1);
+            d.reviews = d.reviews.filter(r => !(
+              (r.logId && r.logId === editId) ||
+              (r.subjectId === oldLg.subjectId && r.originDate === oldLg.date && Number(r.pageStart) === Number(oldLg.pageStart) && Number(r.pageEnd) === Number(oldLg.pageEnd))
+            ));
+          }
+        } else {
+          const expectedPages = dayNewPages(dt, sub) || actualRead;
+          const delta = expectedPages - actualRead;
+          d.catchUpDebt = Math.max(0, Math.round((Number(d.catchUpDebt) || 0) + delta));
+        }
 
-        sub.completedPages = Math.min(sub.totalPages, Math.max(Number(sub.completedPages || 0), pe));
-        if (sub.completedPages >= sub.totalPages) sub.active = false;
-        if (d.skippedDays && d.skippedDays[dt]) delete d.skippedDays[dt];
-
+        const newLogId = editId || uid('log');
         d.studyLogs.unshift({
-          id: uid('log'),
+          id: newLogId,
           date: dt,
           subjectId: sub.id,
           subjectName: sub.name,
@@ -5950,7 +5971,15 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           mastery,
           topic: topicLabel,
         });
-        createReviewsForSession(sub, ps, pe, topicLabel, dt, mastery);
+
+        // Recompute subject completedPages cleanly
+        const subLogs = d.studyLogs.filter(x => x.subjectId === sub.id);
+        const maxLoggedEnd = subLogs.length ? Math.max(...subLogs.map(x => Number(x.pageEnd) || 0)) : 0;
+        sub.completedPages = Math.min(sub.totalPages, editId ? maxLoggedEnd : Math.max(Number(sub.completedPages || 0), pe));
+        sub.active = sub.completedPages < sub.totalPages;
+        if (d.skippedDays && d.skippedDays[dt]) delete d.skippedDays[dt];
+
+        createReviewsForSession(sub, ps, pe, topicLabel, dt, mastery, newLogId);
         if (d.manualDayPlans[dt]) d.manualDayPlans[dt].done = true;
 
         commit();
@@ -6254,11 +6283,14 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             </div>
             ${todayLogs.length ? `
               <div class="pt-2 space-y-1.5">
-                <p class="text-[11px] font-bold text-muted">📋 گزارش ثبت‌شده این روز (${toFa(todayLogs.length)} مورد — در صورت ثبت اشتباهی می‌توانی حذف کنی):</p>
+                <p class="text-[11px] font-bold text-muted">📋 گزارش ثبت‌شده امروز</p>
                 ${todayLogs.map(lg => `
                   <div class="pill rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <span class="font-bold truncate">✓ ${esc(lg.topic || (lg.subjectName + ' ص ' + toFa(lg.pageStart) + ' تا ' + toFa(lg.pageEnd)))} — ${toFa(lg.pagesRead)} صفحه (${toFa(lg.mins)} د)</span>
-                    <button type="button" data-p3-del-log="${lg.id}" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-700 dark:text-rose-300 hover:text-white text-[10px] font-bold shrink-0 transition">🗑️ حذف ثبت</button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-p3-edit-log="${lg.id}" title="ویرایش" class="pill w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold hover:bg-teal-600 hover:text-white transition">✎</button>
+                      <button type="button" data-p3-del-log="${lg.id}" title="حذف" class="pill w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold text-rose-600 dark:text-rose-300 hover:bg-rose-500 hover:text-white transition">✕</button>
+                    </div>
                   </div>
                 `).join('')}
               </div>
@@ -6320,6 +6352,21 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (firstSub) d.catchUpDebt = Math.max(0, Number(d.catchUpDebt || 0) + Math.round((dayNewPages(tYest, firstSub) || 35) * 0.5));
         commit(); render();
       };
+      mount.querySelectorAll('[data-p3-edit-log]').forEach(btn => {
+        btn.onclick = () => {
+          const lg = d.studyLogs.find(x => x.id === btn.dataset.p3EditLog);
+          if (!lg) return;
+          openLogModal({
+            editLogId: lg.id,
+            subjectId: lg.subjectId,
+            pageStart: lg.pageStart,
+            pageEnd: lg.pageEnd,
+            mins: lg.mins,
+            date: lg.date,
+            topic: (lg.topic || '').replace(/^[^—]+—\s*/, '').replace(/\s*\(ص[^)]+\)\s*$/, ''),
+          });
+        };
+      });
       mount.querySelectorAll('[data-p3-del-log]').forEach(btn => {
         btn.onclick = () => {
           const logId = btn.dataset.p3DelLog;
@@ -6327,14 +6374,14 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           if (idx === -1) return;
           const lg = d.studyLogs[idx];
           d.studyLogs.splice(idx, 1);
-          // Remove matching auto-generated reviews for this exact log
-          let removedTypes = new Set();
+          // Automatically remove all reviews tied to this log (by logId or exact subject/date/page range)
+          const stillHasSame = d.studyLogs.some(x => x.subjectId === lg.subjectId && x.date === lg.date && Number(x.pageStart) === Number(lg.pageStart) && Number(x.pageEnd) === Number(lg.pageEnd));
           d.reviews = d.reviews.filter(r => {
-            const match = r.subjectId === lg.subjectId && r.originDate === lg.date && Number(r.pageStart) === Number(lg.pageStart) && Number(r.pageEnd) === Number(lg.pageEnd) && !removedTypes.has(r.type);
-            if (match) { removedTypes.add(r.type); return false; }
+            if (r.logId && r.logId === logId) return false;
+            if (!stillHasSame && r.subjectId === lg.subjectId && r.originDate === lg.date && Number(r.pageStart) === Number(lg.pageStart) && Number(r.pageEnd) === Number(lg.pageEnd)) return false;
             return true;
           });
-          // Recalculate subject completedPages from remaining logs for that subject
+          // Recalculate subject completedPages cleanly & reset accidental catch-up debt
           const sub = d.subjects.find(x => x.id === lg.subjectId);
           if (sub) {
             const remLogs = d.studyLogs.filter(x => x.subjectId === sub.id);
@@ -6344,6 +6391,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
               if (sub.completedPages < sub.totalPages) sub.active = true;
             }
           }
+          d.catchUpDebt = 0;
           commit();
           render();
           if (window.__ccLifeBridge && window.__ccLifeBridge.renderAll) window.__ccLifeBridge.renderAll();
