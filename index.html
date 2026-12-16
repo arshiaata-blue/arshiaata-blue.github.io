@@ -585,7 +585,11 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
               </div>
             </div>
             <div class="text-center py-0.5">
-              <p id="lfTimerDisplay" class="text-3xl font-black tracking-tight leading-none">۵۰:۰۰</p>
+              <button type="button" id="lfTimerDisplay" data-lf-edit-time title="کلیک برای تنظیم هر مدت دلخواه (دقیقه)" class="text-3xl font-black tracking-tight leading-none hover:text-teal-600 dark:hover:text-teal-300 transition cursor-pointer">۵۰:۰۰</button>
+              <div id="lfCustomTimeBox" class="hidden mt-1.5 flex items-center justify-center gap-1">
+                <input type="number" id="lfCustomMinsInp" min="1" max="600" placeholder="دقیقه" class="input-glass w-16 px-2 py-0.5 rounded-lg text-xs font-bold text-center" />
+                <button type="button" id="lfCustomMinsOk" class="px-2 py-0.5 rounded-lg bg-teal-600 text-white text-[10px] font-bold">✓</button>
+              </div>
               <p id="lfTimerLabel" class="text-[11px] text-muted mt-1 truncate">تمرکز روی درس امروز</p>
             </div>
             <div class="w-full h-1.5 rounded-full bg-slate-300/40 overflow-hidden">
@@ -594,6 +598,14 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
             <div class="flex items-center gap-1.5">
               <button type="button" id="lfBtnToggle" class="flex-1 py-1.5 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold transition">▶ شروع تمرکز</button>
               <button type="button" id="lfBtnReset" title="ریست تایمر" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold">↺</button>
+              <button type="button" data-lf-toggle-sound title="قطع/وصل زنگ پایان" class="pill px-2 py-1.5 rounded-xl text-[11px] font-bold lf-sound-icon">🔔</button>
+            </div>
+            <!-- Unified Focus Music & Calming Sounds Selector -->
+            <div class="pt-2 border-t border-white/15">
+              <button type="button" data-open-sound-modal class="w-full pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold hover:opacity-95 transition flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 min-w-0"><span>🎵</span><span class="lf-sound-label truncate">آهنگ: هماهنگ با منظره</span></span>
+                <span class="text-[10px] text-teal-600 dark:text-teal-300 shrink-0">تغییر</span>
+              </button>
             </div>
           </div>
 
@@ -1039,7 +1051,11 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           </div>
         </div>
         <div class="text-center py-1">
-          <p id="mfTimerDisplay" class="text-4xl font-black tracking-tight leading-none">۵۰:۰۰</p>
+          <button type="button" id="mfTimerDisplay" data-lf-edit-time title="لمس برای تنظیم مدت دلخواه (دقیقه)" class="text-4xl font-black tracking-tight leading-none hover:text-teal-600 dark:hover:text-teal-300 transition cursor-pointer">۵۰:۰۰</button>
+          <div id="mfCustomTimeBox" class="hidden mt-2 flex items-center justify-center gap-1.5">
+            <input type="number" id="mfCustomMinsInp" min="1" max="600" placeholder="دقیقه دلخواه" class="input-glass w-24 px-2.5 py-1 rounded-xl text-xs font-bold text-center" />
+            <button type="button" id="mfCustomMinsOk" class="px-3 py-1 rounded-xl bg-teal-600 text-white text-xs font-bold">تأیید</button>
+          </div>
           <p id="mfTimerLabel" class="text-xs text-muted mt-1.5 truncate">تمرکز روی درس امروز</p>
         </div>
         <div class="w-full h-2 rounded-full bg-slate-300/40 overflow-hidden">
@@ -1048,6 +1064,13 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         <div class="flex items-center gap-2">
           <button type="button" id="mfBtnToggle" class="flex-1 py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition">▶ شروع تمرکز</button>
           <button type="button" id="mfBtnReset" class="pill px-3.5 py-2.5 rounded-xl text-xs font-bold">↺</button>
+          <button type="button" data-lf-toggle-sound title="قطع/وصل زنگ پایان" class="pill px-3 py-2.5 rounded-xl text-xs font-bold lf-sound-icon">🔔</button>
+        </div>
+        <div class="pt-2.5 border-t border-white/15">
+          <button type="button" data-open-sound-modal class="w-full pill px-3 py-2 rounded-xl text-xs font-bold hover:opacity-95 transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5 min-w-0"><span>🎵</span><span class="lf-sound-label truncate">آهنگ: هماهنگ با منظره</span></span>
+            <span class="text-[11px] text-teal-600 dark:text-teal-300 shrink-0">انتخاب صدا / آهنگ</span>
+          </button>
         </div>
       </div>
 
@@ -1084,6 +1107,37 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           <button type="button" data-close-and-tab="calendar" class="text-[11px] font-bold text-teal-600 dark:text-teal-300 hover:underline">تقویم</button>
         </div>
         <div id="mfRadarList" class="space-y-1.5 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7d. Unified Focus Music & Calming Sounds Modal -->
+  <div id="focusSoundModal" class="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-sm p-3">
+    <div class="modal-panel glass-strong rounded-3xl max-w-md w-full max-h-[88vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/15 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold">🎵 آهنگ و صداهای آرامش‌بخش تایمر</h3>
+          <p class="text-[11px] text-muted mt-0.5">فقط با شروع تایمر پخش می‌شود و با توقف یا پایان قطع می‌شود</p>
+        </div>
+        <button type="button" data-close-modal="focusSoundModal" class="pill w-8 h-8 rounded-xl text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Built-in Calming Soundscapes Grid -->
+      <div class="space-y-2">
+        <p class="text-[11px] font-extrabold text-muted px-1">صداهای آرامش‌بخش داخلی اپلیکیشن</p>
+        <div id="focusSoundGrid" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- Custom Track from Device -->
+      <div class="pill rounded-2xl p-3.5 space-y-2">
+        <p class="text-xs font-extrabold">📂 آهنگ دلخواه از سیستم یا گوشی</p>
+        <div class="flex items-center gap-2">
+          <label class="flex-1 py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold text-center cursor-pointer transition truncate">
+            <span>انتخاب فایل صوتی (MP3 / WAV / M4A)</span>
+            <input type="file" accept="audio/*" data-lf-audio-input class="hidden" />
+          </label>
+        </div>
+        <p id="focusCustomTrackStatus" class="text-[11px] text-muted truncate"></p>
       </div>
     </div>
   </div>
@@ -2361,19 +2415,466 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           if (mBtnTog) mBtnTog.textContent = togTxt;
         };
 
+        // === Unified Focus Audio Engine (Plays ONLY when Timer is Running) ===
+        const BUILTIN_SOUNDS = [
+          { id: 'auto_scene', name: '✨ هماهنگ با منظره' },
+          { id: 'none', name: '🔇 بدون صدا' },
+          { id: 'rain', name: '🌧️ باران ملایم' },
+          { id: 'ocean', name: '🌊 امواج آرام دریا' },
+          { id: 'forest', name: '🌲 نسیم جنگل' },
+          { id: 'waterfall', name: '💧 آبشار کوهستان' },
+          { id: 'fireplace', name: '🔥 شومینه آرام' },
+          { id: 'piano_pad', name: '🎹 پیانوی آرامش‌بخش' },
+          { id: 'alpha_focus', name: '🌌 تمرکز عمیق آلفا' },
+          { id: 'brown_noise', name: '☕ نویز مخملی کافه' }
+        ];
+
+        const SCENE_TO_SOUND = {
+          alpine_lake: 'rain',
+          misty_forest: 'forest',
+          calm_beach: 'ocean',
+          desert_dunes: 'brown_noise',
+          sea_of_clouds: 'piano_pad',
+          lavender_valley: 'forest',
+          green_waterfall: 'waterfall',
+          aurora_peaks: 'alpha_focus',
+          spring_blossoms: 'piano_pad',
+          island_horizon: 'ocean'
+        };
+
+        let audioCtx = null;
+        let chimeEnabled = true;
+        let selectedSoundId = 'auto_scene';
+        try {
+          if (localStorage.getItem('cc_timer_chime') === '0') chimeEnabled = false;
+          const savedSnd = localStorage.getItem('cc_timer_sound_id');
+          if (savedSnd) selectedSoundId = savedSnd;
+        } catch (e) {}
+
+        let customAudio = null;
+        let customTrackName = '';
+        let ambientNodes = null;
+
+        const ensureAudioCtx = () => {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') {
+            try { audioCtx.resume(); } catch (e) {}
+          }
+          return audioCtx;
+        };
+
+        const playGentleChime = () => {
+          if (!chimeEnabled) return;
+          const ctx = ensureAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * 0.28;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.15, t0 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 2.3);
+          });
+        };
+
+        const stopRainAmbient = () => {
+          if (ambientNodes) {
+            (ambientNodes.stops || []).forEach(fn => { try { fn(); } catch (e) {} });
+            ambientNodes = null;
+          }
+        };
+
+        const makeNoiseBuffer = (ctx, type = 'pink', secs = 4) => {
+          const len = ctx.sampleRate * secs;
+          const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const out = buf.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0, last = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              if (type === 'brown') {
+                last = (last + 0.02 * w) / 1.02;
+                out[i] = last * 3.2;
+              } else if (type === 'white') {
+                out[i] = w * 0.5;
+              } else {
+                b0 = 0.997 * b0 + w * 0.029;
+                b1 = 0.985 * b1 + w * 0.032;
+                b2 = 0.950 * b2 + w * 0.048;
+                out[i] = (b0 + b1 + b2 + w * 0.018) * 1.45;
+              }
+            }
+          }
+          return buf;
+        };
+
+        const startSynthSoundscape = (soundKey) => {
+          stopRainAmbient();
+          if (soundKey === 'none') return;
+          const ctx = ensureAudioCtx();
+          if (!ctx) return;
+
+          let mode = soundKey;
+          if (mode === 'auto_scene') {
+            const scene = SCENES[(state.sceneIndex || 0) % SCENES.length] || { id: 'alpine_lake' };
+            mode = SCENE_TO_SOUND[scene.id] || 'rain';
+          }
+
+          const stops = [];
+          const now = ctx.currentTime;
+
+          if (mode === 'ocean') {
+            // Rhythmic swelling & receding ocean waves
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'pink', 5);
+            src.loop = true;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(480, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.20, now);
+            const lfo = ctx.createOscillator();
+            const lfoG = ctx.createGain();
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(0.13, now); // ~7.7s wave cycle
+            lfoG.gain.setValueAtTime(0.16, now);
+            lfo.connect(lfoG);
+            lfoG.connect(g.gain);
+            const lfoF = ctx.createOscillator();
+            const lfoFG = ctx.createGain();
+            lfoF.frequency.setValueAtTime(0.13, now);
+            lfoFG.gain.setValueAtTime(260, now);
+            lfoF.connect(lfoFG);
+            lfoFG.connect(flt.frequency);
+            src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+            src.start(); lfo.start(); lfoF.start();
+            stops.push(() => src.stop(), () => lfo.stop(), () => lfoF.stop());
+          } else if (mode === 'waterfall') {
+            // Bright steady rushing mountain waterfall
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'white', 4);
+            src.loop = true;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(1350, now);
+            bp.Q.setValueAtTime(0.45, now);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(2400, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.20, now + 0.5);
+            src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.start();
+            stops.push(() => src.stop());
+          } else if (mode === 'fireplace') {
+            // Warm hearth rumble + soft random wood crackles
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'brown', 4);
+            src.loop = true;
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(220, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.26, now);
+            src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.start();
+            const crackleIv = setInterval(() => {
+              if (!audioCtx || audioCtx.state !== 'running') return;
+              const t = ctx.currentTime;
+              const o = ctx.createOscillator();
+              const cg = ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(700 + Math.random() * 1400, t);
+              cg.gain.setValueAtTime(0.0001, t);
+              cg.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.05, t + 0.005);
+              cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+              o.connect(cg); cg.connect(ctx.destination);
+              o.start(t); o.stop(t + 0.05);
+            }, 340);
+            stops.push(() => src.stop(), () => clearInterval(crackleIv));
+          } else if (mode === 'piano_pad') {
+            // Slow warm ambient pentatonic Rhodes/piano chords
+            const chords = [
+              [261.63, 329.63, 392.00, 493.88], // Cmaj7
+              [220.00, 261.63, 329.63, 392.00], // Am7
+              [174.61, 220.00, 261.63, 329.63], // Fmaj7
+              [196.00, 246.94, 293.66, 392.00]  // G6
+            ];
+            let step = 0;
+            const playChord = () => {
+              if (!audioCtx || audioCtx.state !== 'running') return;
+              const t = ctx.currentTime;
+              const notes = chords[step % chords.length];
+              step++;
+              notes.forEach((f, idx) => {
+                const o = ctx.createOscillator();
+                const g = ctx.createGain();
+                o.type = idx === 0 ? 'triangle' : 'sine';
+                o.frequency.setValueAtTime(f, t + idx * 0.08);
+                g.gain.setValueAtTime(0.0001, t + idx * 0.08);
+                g.gain.linearRampToValueAtTime(0.045, t + idx * 0.08 + 0.6);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 4.4);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(t + idx * 0.08);
+                o.stop(t + 4.5);
+              });
+            };
+            playChord();
+            const chordIv = setInterval(playChord, 4200);
+            stops.push(() => clearInterval(chordIv));
+          } else if (mode === 'alpha_focus') {
+            // Warm deep harmonic alpha focus pad (gentle 10Hz binaural beat feel)
+            const o1 = ctx.createOscillator();
+            const o2 = ctx.createOscillator();
+            const g = ctx.createGain();
+            o1.type = 'sine'; o2.type = 'sine';
+            o1.frequency.setValueAtTime(216, now);
+            o2.frequency.setValueAtTime(226, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.065, now + 0.8);
+            o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+            o1.start(); o2.start();
+            stops.push(() => o1.stop(), () => o2.stop());
+          } else if (mode === 'forest') {
+            // Airy forest breeze + occasional soft distant bird harmonic
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'pink', 4);
+            src.loop = true;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'bandpass';
+            flt.frequency.setValueAtTime(650, now);
+            flt.Q.setValueAtTime(0.8, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.18, now);
+            src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+            src.start();
+            const birdIv = setInterval(() => {
+              if (!audioCtx || audioCtx.state !== 'running' || Math.random() > 0.55) return;
+              const t = ctx.currentTime;
+              const o = ctx.createOscillator();
+              const bg = ctx.createGain();
+              o.type = 'sine';
+              const baseF = 1600 + Math.random() * 600;
+              o.frequency.setValueAtTime(baseF, t);
+              o.frequency.exponentialRampToValueAtTime(baseF * 1.25, t + 0.12);
+              bg.gain.setValueAtTime(0.0001, t);
+              bg.gain.exponentialRampToValueAtTime(0.028, t + 0.03);
+              bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+              o.connect(bg); bg.connect(ctx.destination);
+              o.start(t); o.stop(t + 0.2);
+            }, 2600);
+            stops.push(() => src.stop(), () => clearInterval(birdIv));
+          } else if (mode === 'brown_noise') {
+            // Deep velvety brown noise for café-like concentration
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'brown', 4);
+            src.loop = true;
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(380, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.28, now + 0.5);
+            src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.start();
+            stops.push(() => src.stop());
+          } else {
+            // Crisp gentle rain on window (layered rain hiss + soft rumble)
+            const src = ctx.createBufferSource();
+            src.buffer = makeNoiseBuffer(ctx, 'white', 4);
+            src.loop = true;
+            const hp = ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.setValueAtTime(600, now);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(3400, now);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.16, now + 0.5);
+            src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(ctx.destination);
+            src.start();
+            stops.push(() => src.stop());
+          }
+
+          ambientNodes = { stops };
+        };
+
+        const startFocusAudio = () => {
+          ensureAudioCtx();
+          if (selectedSoundId === 'custom' && customAudio) {
+            stopRainAmbient();
+            customAudio.loop = true;
+            customAudio.volume = 0.65;
+            customAudio.play().catch(() => {});
+          } else {
+            if (customAudio) { try { customAudio.pause(); } catch (e) {} }
+            startSynthSoundscape(selectedSoundId);
+          }
+        };
+
+        const pauseFocusAudio = () => {
+          if (customAudio) { try { customAudio.pause(); } catch (e) {} }
+          stopRainAmbient();
+        };
+
+        const stopFocusAudio = () => {
+          if (customAudio) { try { customAudio.pause(); customAudio.currentTime = 0; } catch (e) {} }
+          stopRainAmbient();
+        };
+
+        const getSelectedSoundLabel = () => {
+          if (selectedSoundId === 'custom' && customTrackName) return `🎵 ${customTrackName}`;
+          const found = BUILTIN_SOUNDS.find(x => x.id === selectedSoundId);
+          return found ? found.name : '✨ هماهنگ با منظره';
+        };
+
+        const syncAudioUI = () => {
+          document.querySelectorAll('.lf-sound-icon').forEach(el => {
+            el.textContent = chimeEnabled ? '🔔' : '🔕';
+          });
+          const lbl = getSelectedSoundLabel();
+          document.querySelectorAll('.lf-sound-label').forEach(el => {
+            el.textContent = lbl;
+          });
+          const grid = document.getElementById('focusSoundGrid');
+          if (grid) {
+            grid.innerHTML = BUILTIN_SOUNDS.map(s => `
+              <button type="button" data-pick-focus-sound="${s.id}" class="px-2.5 py-2 rounded-xl text-[11px] font-bold text-right truncate transition ${
+                selectedSoundId === s.id ? 'bg-teal-600 text-white shadow' : 'pill hover:opacity-90'
+              }">${s.name}</button>
+            `).join('');
+          }
+          const stEl = document.getElementById('focusCustomTrackStatus');
+          if (stEl) {
+            stEl.textContent = customTrackName
+              ? (selectedSoundId === 'custom' ? `✓ فعال: ${customTrackName}` : `ذخیره‌شده: ${customTrackName}`)
+              : 'هنوز فایل صوتی شخصی انتخاب نکرده‌ای';
+          }
+        };
+
+        window.__ccRefreshSceneAmbient = () => {
+          // Only switch live if timer is currently running AND auto_scene is selected
+          if (running && selectedSoundId === 'auto_scene') {
+            startSynthSoundscape('auto_scene');
+          }
+        };
+
+        // IndexedDB persistence for custom user track
+        const openAudioDB = () => new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open('cc_focus_audio_db', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks');
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+
+        const loadSavedTrack = async () => {
+          const db = await openAudioDB();
+          if (!db) return;
+          try {
+            const tx = db.transaction('tracks', 'readonly');
+            const req = tx.objectStore('tracks').get('focus_track');
+            req.onsuccess = () => {
+              const rec = req.result;
+              if (rec && rec.blob) {
+                const url = URL.createObjectURL(rec.blob);
+                customAudio = new Audio(url);
+                customTrackName = rec.name || 'آهنگ شخصی';
+                syncAudioUI();
+              }
+            };
+          } catch (e) {}
+        };
+        loadSavedTrack();
+
+        document.addEventListener('click', (ev) => {
+          const openBtn = ev.target.closest('[data-open-sound-modal]');
+          if (openBtn) {
+            syncAudioUI();
+            openModal('focusSoundModal');
+            return;
+          }
+          const pickBtn = ev.target.closest('[data-pick-focus-sound]');
+          if (pickBtn) {
+            selectedSoundId = pickBtn.dataset.pickFocusSound;
+            try { localStorage.setItem('cc_timer_sound_id', selectedSoundId); } catch (e) {}
+            syncAudioUI();
+            // Play ONLY if timer is already running; otherwise just arm it silently
+            if (running) startFocusAudio();
+            showToast(`صدای تایمر روی «${getSelectedSoundLabel()}» تنظیم شد`);
+            closeModal('focusSoundModal');
+          }
+        });
+
+        document.querySelectorAll('[data-lf-audio-input]').forEach(inp => {
+          inp.addEventListener('change', async (ev) => {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            stopFocusAudio();
+            const url = URL.createObjectURL(file);
+            customAudio = new Audio(url);
+            customTrackName = file.name.replace(/\.[^/.]+$/, '').slice(0, 24);
+            selectedSoundId = 'custom';
+            try { localStorage.setItem('cc_timer_sound_id', 'custom'); } catch (e) {}
+            syncAudioUI();
+            if (running) startFocusAudio();
+            showToast(`🎵 آهنگ «${customTrackName}» با شروع تایمر پخش می‌شود`);
+            closeModal('focusSoundModal');
+            const db = await openAudioDB();
+            if (db) {
+              try {
+                const tx = db.transaction('tracks', 'readwrite');
+                tx.objectStore('tracks').put({ name: customTrackName, blob: file }, 'focus_track');
+              } catch (e) {}
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-lf-toggle-sound]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            chimeEnabled = !chimeEnabled;
+            try { localStorage.setItem('cc_timer_chime', chimeEnabled ? '1' : '0'); } catch (e) {}
+            syncAudioUI();
+            showToast(chimeEnabled ? '🔔 زنگ ملایم پایان تایمر فعال شد' : '🔕 زنگ پایان تایمر بی‌صدا شد');
+          });
+        });
+
+        syncAudioUI();
+
         const toggleTimerFn = () => {
           if (running) {
             running = false;
             if (iv) { clearInterval(iv); iv = null; }
+            pauseFocusAudio();
           } else {
             running = true;
             if (remSecs <= 0) remSecs = totalSecs;
+            startFocusAudio();
             iv = setInterval(() => {
               remSecs--;
               if (remSecs <= 0) {
                 remSecs = 0; running = false;
                 clearInterval(iv); iv = null;
-                showToast('🎉 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
+                stopFocusAudio();
+                playGentleChime();
+                showToast('🔔 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
               }
               drawTimer();
             }, 1000);
@@ -2383,11 +2884,61 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         const resetTimerFn = () => {
           running = false;
           if (iv) { clearInterval(iv); iv = null; }
+          stopFocusAudio();
           remSecs = totalSecs;
           drawTimer();
         };
         if (mBtnTog) mBtnTog.addEventListener('click', toggleTimerFn);
         if (mBtnRes) mBtnRes.addEventListener('click', resetTimerFn);
+
+        // Click directly on the Timer numbers to set ANY custom duration (1..600 mins)
+        const applyCustomMins = (minsVal) => {
+          const m = Math.max(1, Math.min(600, parseInt(minsVal, 10) || 50));
+          if (iv) { clearInterval(iv); iv = null; }
+          running = false;
+          pauseFocusAudio();
+          totalSecs = m * 60;
+          remSecs = totalSecs;
+          document.querySelectorAll('[data-lf-mins]').forEach(b => {
+            const bm = parseInt(b.dataset.lfMins, 10);
+            b.className = bm === m
+              ? 'px-1.5 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold transition'
+              : 'px-1.5 py-0.5 rounded-md bg-white/40 dark:bg-slate-800/50 text-[10px] font-bold hover:bg-teal-600 hover:text-white transition';
+          });
+          const lb = document.getElementById('lfCustomTimeBox');
+          const mb = document.getElementById('mfCustomTimeBox');
+          if (lb) lb.classList.add('hidden');
+          if (mb) mb.classList.add('hidden');
+          drawTimer();
+        };
+
+        const bindCustomEdit = (dispId, boxId, inpId, okId) => {
+          const dEl = document.getElementById(dispId);
+          const bEl = document.getElementById(boxId);
+          const iEl = document.getElementById(inpId);
+          const oEl = document.getElementById(okId);
+          if (dEl && bEl && iEl) {
+            dEl.addEventListener('click', () => {
+              bEl.classList.toggle('hidden');
+              if (!bEl.classList.contains('hidden')) {
+                iEl.value = Math.max(1, Math.round(totalSecs / 60));
+                iEl.focus();
+                iEl.select();
+              }
+            });
+            iEl.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') applyCustomMins(iEl.value);
+              if (ev.key === 'Escape') bEl.classList.add('hidden');
+            });
+            if (oEl) oEl.addEventListener('click', () => applyCustomMins(iEl.value));
+          }
+        };
+        bindCustomEdit('lfTimerDisplay', 'lfCustomTimeBox', 'lfCustomMinsInp', 'lfCustomMinsOk');
+        bindCustomEdit('mfTimerDisplay', 'mfCustomTimeBox', 'mfCustomMinsInp', 'mfCustomMinsOk');
+
+        syncAudioUI();
+
+
 
         document.querySelectorAll('[data-lf-mins]').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -2405,32 +2956,8 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           });
         });
 
-        if (btnTog) btnTog.addEventListener('click', () => {
-          if (running) {
-            running = false;
-            if (iv) { clearInterval(iv); iv = null; }
-          } else {
-            running = true;
-            if (remSecs <= 0) remSecs = totalSecs;
-            iv = setInterval(() => {
-              remSecs--;
-              if (remSecs <= 0) {
-                remSecs = 0; running = false;
-                clearInterval(iv); iv = null;
-                showToast('🎉 یک بلوک تمرکز کامل شد! چند دقیقه استراحت کن.');
-              }
-              drawTimer();
-            }, 1000);
-          }
-          drawTimer();
-        });
-
-        if (btnRes) btnRes.addEventListener('click', () => {
-          running = false;
-          if (iv) { clearInterval(iv); iv = null; }
-          remSecs = totalSecs;
-          drawTimer();
-        });
+        if (btnTog) btnTog.addEventListener('click', toggleTimerFn);
+        if (btnRes) btnRes.addEventListener('click', resetTimerFn);
         drawTimer();
       })();
 
@@ -3870,6 +4397,7 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (pickScene) {
           state.sceneIndex = parseInt(pickScene.dataset.pickScene, 10);
           saveState(); renderGreetingAndMeta(); renderMobileScenePicker();
+          if (typeof window.__ccRefreshSceneAmbient === 'function') window.__ccRefreshSceneAmbient();
           showToast(`منظره: ${SCENES[state.sceneIndex].name}`); return;
         }
         const piSubBtn = e.target.closest('[data-pi-sub]');
