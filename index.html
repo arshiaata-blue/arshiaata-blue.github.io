@@ -5908,7 +5908,9 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       });
 
       document.getElementById('p3LogCancel').onclick = closeModal;
-      document.getElementById('p3LogSave').onclick = () => {
+      const saveBtn = document.getElementById('p3LogSave');
+      saveBtn.onclick = () => {
+        if (saveBtn.disabled) return;
         const sub = d.subjects.find(x => x.id === subSel.value);
         if (!sub) return;
         const ps = Math.max(1, Number(document.getElementById('p3LogStart').value) || 1);
@@ -5916,6 +5918,13 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         const mins = Math.max(5, Number(document.getElementById('p3LogMins').value) || 60);
         const dt = toEn(dtInp.value).trim();
         if (!parseJ(dt)) return;
+        // Prevent accidental duplicate log for same date, subject, and exact page range
+        const isDup = d.studyLogs.some(l => l.date === dt && l.subjectId === sub.id && Number(l.pageStart) === ps && Number(l.pageEnd) === pe);
+        if (isDup) {
+          closeModal();
+          return;
+        }
+        saveBtn.disabled = true;
         const mastery = document.getElementById('p3LogMastery').value;
         const topicRaw = document.getElementById('p3LogTopic').value.trim();
         const topicLabel = topicRaw ? `${sub.name} — ${topicRaw} (ص ${toFa(ps)} تا ${toFa(pe)})` : `${sub.name} — ص ${toFa(ps)} تا ${toFa(pe)}`;
@@ -6223,23 +6232,37 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
           </div>
 
           ${plan ? `
-            <div class="glass-strong rounded-2xl p-4 border-r-4 border-teal-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="glass-strong rounded-2xl p-4 border-r-4 ${plan.done ? 'border-emerald-500' : 'border-teal-500'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="space-y-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-base font-extrabold">${esc(plan.subject.name)}</span>
                   <span class="px-2.5 py-0.5 rounded-full bg-teal-600/15 text-teal-800 dark:text-teal-200 text-xs font-bold">صفحه ${toFa(plan.pageStart)} تا ${toFa(plan.pageEnd)} (${toFa(plan.pages)} صفحه)</span>
-                  ${plan.done ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">✓ سهمیه امروز تکمیل شد</span>' : ''}
+                  ${plan.done ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">✅ تکمیل شد</span>' : ''}
                   ${!plan.done && plan.catchUpExtra > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-200 text-[10px] font-bold">+${toFa(plan.catchUpExtra)} ص جبران ملایم</span>` : ''}
                 </div>
-                <div class="text-xs text-muted">${plan.done ? `عالی! پارت بعدی از فردا از صفحه ${toFa(Math.min(plan.subject.totalPages, Number(plan.subject.completedPages || plan.pageEnd) + 1))} شروع می‌شود.` : `زمان تخمینی: ${fmtMins(plan.estMins)} • کل باقی‌مانده این درس: ${toFa(subRem(plan.subject))} صفحه`}</div>
+                <div class="text-xs text-muted">${plan.done
+                  ? `آفرین عرشیا! مطالعه امروزت با موفقیت بسته شد؛ پارت بعدی از فردا از صفحه ${toFa(Math.min(plan.subject.totalPages, Number(plan.subject.completedPages || plan.pageEnd) + 1))} ادامه پیدا می‌کند.`
+                  : `زمان تخمینی: ${fmtMins(plan.estMins)} • کل باقی‌مانده این درس: ${toFa(subRem(plan.subject))} صفحه`
+                }</div>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 ${plan.done
-                  ? `<button type="button" id="p3DoneToday" class="pill px-3.5 py-2 rounded-xl text-xs font-bold">+ ثبت مطالعه اضافه</button>`
+                  ? `<div class="px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-800 dark:text-emerald-200 text-xs font-extrabold flex items-center gap-1.5"><span>🎉</span><span>دمت گرم! مطالعه امروز انجام شد ✓</span></div>`
                   : `<button type="button" id="p3DoneToday" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow">✓ ثبت مطالعه</button>`
                 }
               </div>
             </div>
+            ${todayLogs.length ? `
+              <div class="pt-2 space-y-1.5">
+                <p class="text-[11px] font-bold text-muted">📋 گزارش ثبت‌شده این روز (${toFa(todayLogs.length)} مورد — در صورت ثبت اشتباهی می‌توانی حذف کنی):</p>
+                ${todayLogs.map(lg => `
+                  <div class="pill rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold truncate">✓ ${esc(lg.topic || (lg.subjectName + ' ص ' + toFa(lg.pageStart) + ' تا ' + toFa(lg.pageEnd)))} — ${toFa(lg.pagesRead)} صفحه (${toFa(lg.mins)} د)</span>
+                    <button type="button" data-p3-del-log="${lg.id}" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-700 dark:text-rose-300 hover:text-white text-[10px] font-bold shrink-0 transition">🗑️ حذف ثبت</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
           ` : `
             <div class="text-center py-6 text-xs text-muted">برای این روز مطالعه جدیدی تنظیم نشده است. می‌توانید روی «تغییر درس یا صفحات امروز» بزنید.</div>
           `}
@@ -6283,10 +6306,10 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
       document.getElementById('p3TodayBtn').onclick = () => { ui.activeDate = todayJ(); render(); };
       document.getElementById('p3EditTodayPlan').onclick = () => openEditDayPlanModal(dt, plan);
       if (plan) {
-        document.getElementById('p3DoneToday').onclick = () => openLogModal(plan.done
-          ? { date: dt, subjectId: plan.subject.id }
-          : { subjectId: plan.subject.id, pageStart: plan.pageStart, pageEnd: plan.pageEnd, mins: plan.estMins, date: dt }
-        );
+        const p3DoneBtn = document.getElementById('p3DoneToday');
+        if (p3DoneBtn) p3DoneBtn.onclick = () => openLogModal({
+          subjectId: plan.subject.id, pageStart: plan.pageStart, pageEnd: plan.pageEnd, mins: plan.estMins, date: dt
+        });
       }
       const yLogBtn = document.getElementById('p3LogYestBtn');
       if (yLogBtn) yLogBtn.onclick = () => openLogModal({ date: tYest });
@@ -6297,6 +6320,35 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
         if (firstSub) d.catchUpDebt = Math.max(0, Number(d.catchUpDebt || 0) + Math.round((dayNewPages(tYest, firstSub) || 35) * 0.5));
         commit(); render();
       };
+      mount.querySelectorAll('[data-p3-del-log]').forEach(btn => {
+        btn.onclick = () => {
+          const logId = btn.dataset.p3DelLog;
+          const idx = d.studyLogs.findIndex(x => x.id === logId);
+          if (idx === -1) return;
+          const lg = d.studyLogs[idx];
+          d.studyLogs.splice(idx, 1);
+          // Remove matching auto-generated reviews for this exact log
+          let removedTypes = new Set();
+          d.reviews = d.reviews.filter(r => {
+            const match = r.subjectId === lg.subjectId && r.originDate === lg.date && Number(r.pageStart) === Number(lg.pageStart) && Number(r.pageEnd) === Number(lg.pageEnd) && !removedTypes.has(r.type);
+            if (match) { removedTypes.add(r.type); return false; }
+            return true;
+          });
+          // Recalculate subject completedPages from remaining logs for that subject
+          const sub = d.subjects.find(x => x.id === lg.subjectId);
+          if (sub) {
+            const remLogs = d.studyLogs.filter(x => x.subjectId === sub.id);
+            const maxEnd = remLogs.length ? Math.max(...remLogs.map(x => Number(x.pageEnd) || 0)) : 0;
+            if (Number(sub.completedPages) <= Number(lg.pageEnd)) {
+              sub.completedPages = maxEnd;
+              if (sub.completedPages < sub.totalPages) sub.active = true;
+            }
+          }
+          commit();
+          render();
+          if (window.__ccLifeBridge && window.__ccLifeBridge.renderAll) window.__ccLifeBridge.renderAll();
+        };
+      });
       mount.querySelectorAll('[data-p3-rev-done]').forEach(b => { b.onclick = () => openReviewModal(b.dataset.p3RevDone); });
       mount.querySelectorAll('[data-p3-rev-tom]').forEach(b => {
         b.onclick = () => {
@@ -7012,8 +7064,11 @@ details.sidebar-tools > summary::-webkit-details-marker { display: none; }
                 <div class="text-xs font-extrabold">🩺 ${esc(piSum.trackName)}: ${esc(piSum.plan.subject.name)} <span class="text-blue-700 dark:text-blue-300">(ص ${toFa(piSum.plan.pageStart)} تا ${toFa(piSum.plan.pageEnd)})</span></div>
                 <div class="text-[11px] text-muted">${toFa(piSum.plan.pages)} صفحه • مرورهای امروز: ${toFa(piSum.dueRevs.length)} مورد</div>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="loPiLogBtn" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">✓ ثبت مطالعه</button>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${piSum.plan.done
+                  ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-500/35 text-[11px] font-extrabold">✅ آفرین عرشیا! مطالعه امروز ثبت شد</span>`
+                  : `<button type="button" id="loPiLogBtn" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">✓ ثبت مطالعه</button>`
+                }
                 <button type="button" id="loPiGoBtn" class="pill px-2.5 py-1.5 rounded-xl text-[11px] font-bold">ورود به مطالعه ←</button>
               </div>
             </div>
